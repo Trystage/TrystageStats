@@ -209,7 +209,7 @@ public final class OverlayLayout {
 
         StringBuilder sb = new StringBuilder(80);
         sb.append(StatPalette.colorForLevel(s.bedwarsLevel)
-                + "[" + s.bedwarsLevel + "✩] ");
+                + "[" + s.bedwarsLevel + "✩]");
         sb.append(" §8| §7K ").append(s.bwKills);
         sb.append(" §8| ").append(StatPalette.colorForWins(s.bwWins)).append(s.bwWins).append(" §7W");
         sb.append(" §8| ").append(StatPalette.colorForWlr(wlr)).append(fmt2(wlr)).append(" §7WLR");
