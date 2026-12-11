@@ -1,6 +1,7 @@
 package cn.trystage.stats.forge1201;
 
 import cn.trystage.stats.core.CoreSettings;
+import cn.trystage.stats.core.ui.OverlayGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -15,7 +16,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  *       距离径向变化，夹在 0.5~2.0，松手落盘。</li>
  * </ul>
  *
- * <p>只在 {@link ChatScreen} 里生效：聊天栏开着时鼠标本来就有光标，不会和准星抢操作。
+ * <p>吸附/锚点/夹取全在 core 的 {@link OverlayGeometry}；这里只把鼠标坐标喂进去。
+ * 只在 {@link ChatScreen} 里生效：聊天栏开着时鼠标本来就有光标，不会和准星抢操作。
  * 命中范围取上一帧画出来的矩形（{@link HudOverlay} 记录的 {@code bounds*}），拖动过程只改内存，
  * 松手才落盘，避免拖一次写几十次配置文件。
  *
@@ -23,9 +25,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * 内部统一用 double 算，落盘前再取整。
  */
 final class HudMover {
-
-    /** 右下角改大小手柄的命中区（GUI 单位）。 */
-    private static final double CORNER_GRAB = 10.0;
 
     private boolean dragging;
     private boolean resizing;
@@ -53,7 +52,7 @@ final class HudMover {
             resizing = true;
             anchorX = HudOverlay.boundsX;
             anchorY = HudOverlay.boundsY;
-            startScale = HudOverlay.clampScale(s.hudScale);
+            startScale = OverlayGeometry.clampScale(s.hudScale);
             startDist = Math.hypot(event.getMouseX() - anchorX, event.getMouseY() - anchorY);
             if (startDist < 0.5) {
                 startDist = 0.5; // 防鼠标恰好压在锚点上除零
@@ -79,7 +78,7 @@ final class HudMover {
             CoreSettings s = ClientRuntime.SETTINGS;
             double dist = Math.hypot(event.getMouseX() - anchorX, event.getMouseY() - anchorY);
             // 径向缩放：缩放 = 按下时缩放 × (当前距离 / 按下时距离)，右下角跟着鼠标走
-            s.hudScale = HudOverlay.clampScale((float) (startScale * dist / startDist));
+            s.hudScale = OverlayGeometry.clampScale((float) (startScale * dist / startDist));
             return;
         }
         if (!dragging) {
@@ -93,10 +92,12 @@ final class HudMover {
         int screenW = mc.getWindow().getGuiScaledWidth();
         int screenH = mc.getWindow().getGuiScaledHeight();
         // X/Y 各自独立吸到最近的竖/横轴，离开半径又跟回鼠标
-        int[] axes = HudOverlay.snapAxes(titleX, titleY, screenW, screenH);
-        snapAnchor = HudOverlay.anchorName(axes[0], axes[1]);
-        s.hudX = axes[0] > 0 ? (int) Math.round(HudOverlay.axisX(axes[0], screenW)) : (int) Math.round(titleX);
-        s.hudY = axes[1] > 0 ? (int) Math.round(HudOverlay.axisY(axes[1], screenH)) : (int) Math.round(titleY);
+        int[] axes = OverlayGeometry.snapAxes(titleX, titleY, screenW, screenH);
+        snapAnchor = OverlayGeometry.anchorName(axes[0], axes[1]);
+        s.hudX = axes[0] > 0 ? (int) Math.round(OverlayGeometry.axisX(axes[0], screenW))
+                : (int) Math.round(titleX);
+        s.hudY = axes[1] > 0 ? (int) Math.round(OverlayGeometry.axisY(axes[1], screenH))
+                : (int) Math.round(titleY);
     }
 
     @SubscribeEvent
@@ -137,7 +138,7 @@ final class HudMover {
         int y = HudOverlay.boundsY;
         int w = HudOverlay.boundsW;
         int h = HudOverlay.boundsH;
-        return mx >= x + w - CORNER_GRAB && mx <= x + w
-                && my >= y + h - CORNER_GRAB && my <= y + h;
+        return mx >= x + w - OverlayGeometry.CORNER_GRAB && mx <= x + w
+                && my >= y + h - OverlayGeometry.CORNER_GRAB && my <= y + h;
     }
 }

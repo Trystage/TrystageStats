@@ -3,14 +3,13 @@ package cn.trystage.stats.forge189;
 import cn.trystage.stats.core.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatComponentText;
-import org.apache.logging.log4j.LogManager;
 
-/** 1.8.9 的 {@link Platform}：没有 {@code mc.addScheduledTask} 之外的干净队列，这里直接用调度任务。 */
-final class ForgePlatform implements Platform {
+/** {@link Platform} 的 1.8.9 实现：主线程队列走 {@code Minecraft#addScheduledTask}。 */
+final class ForgeStatsPlatform implements Platform {
 
-    static final ForgePlatform INSTANCE = new ForgePlatform();
+    static final ForgeStatsPlatform INSTANCE = new ForgeStatsPlatform();
 
-    private ForgePlatform() {
+    private ForgeStatsPlatform() {
     }
 
     @Override
@@ -20,7 +19,7 @@ final class ForgePlatform implements Platform {
 
     @Override
     public void log(String message) {
-        LogManager.getLogger(TrystageStatsMod.MODID).info(message);
+        System.out.println("[trystagestats] " + message);
     }
 
     @Override

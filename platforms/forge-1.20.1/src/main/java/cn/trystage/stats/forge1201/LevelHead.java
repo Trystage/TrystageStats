@@ -2,8 +2,8 @@ package cn.trystage.stats.forge1201;
 
 import cn.trystage.stats.core.ApiResult;
 import cn.trystage.stats.core.CoreSettings;
-import cn.trystage.stats.core.model.PlayerStats;
-import cn.trystage.stats.core.ui.StatPalette;
+import cn.trystage.stats.core.ui.LevelHeadRules;
+import cn.trystage.stats.core.ui.LevelHeadText;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,18 +15,13 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 
-import java.util.Locale;
-
-/** 玩家名牌上方的战绩。 */
+/** 玩家名牌上方的战绩：只负责画，文案/可见性判断在 core。 */
 final class LevelHead {
-
-    /** 一行名牌的间距（与世界里名牌堆叠的步进一致）。 */
-    private static final double NAME_TAG_STEP = 0.25D;
 
     @SubscribeEvent
     public void onRenderNameTag(RenderNameTagEvent event) {
         CoreSettings s = ClientRuntime.SETTINGS;
-        if (!s.levelHead || event.getResult() == Event.Result.DENY) {
+        if (event.getResult() == Event.Result.DENY) {
             return;
         }
         Entity entity = event.getEntity();
@@ -35,11 +30,14 @@ final class LevelHead {
         }
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || player.isInvisibleTo(mc.player)
-                || player.isDiscrete() || player == mc.player && !s.showOwnTag) {
+        if (mc.player == null || mc.options.hideGui) {
             return;
         }
-        if (mc.getEntityRenderDispatcher().distanceToSqr(player) > 4096.0D) {
+        boolean self = player == mc.player;
+        boolean invisible = player.isInvisibleTo(mc.player);
+        boolean discrete = player.isDiscrete();
+        double distanceSq = mc.getEntityRenderDispatcher().distanceToSqr(player);
+        if (!LevelHeadRules.visible(s, self, invisible, discrete, distanceSq)) {
             return;
         }
 
@@ -51,14 +49,9 @@ final class LevelHead {
         if (result == null || !result.isOk() || result.stats == null) {
             return;
         }
-        String line = text(result.stats, s.levelHeadMode);
+        String line = LevelHeadText.text(result.stats, s.levelHeadMode);
 
-        // 基础抬高一个名牌的间距；服务器用 belowname objective 在名牌下挂 ping 之类时，
-        // 名牌区变高，再多让一个间距，避免叠字。
-        double offsetY = player.getNameTagOffsetY() + NAME_TAG_STEP;
-        if (hasBelowName(mc)) {
-            offsetY += NAME_TAG_STEP;
-        }
+        double offsetY = LevelHeadText.offsetY(player.getNameTagOffsetY(), hasBelowName(mc));
 
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
@@ -85,28 +78,5 @@ final class LevelHead {
         Scoreboard scoreboard = mc.level.getScoreboard();
         return scoreboard != null
                 && scoreboard.getDisplayObjective(Scoreboard.DISPLAY_SLOT_BELOW_NAME) != null;
-    }
-
-    private static String text(PlayerStats stats, String mode) {
-        switch (mode) {
-            case "bedwars_fkdr": {
-                double fkdr = stats.finalKd();
-                return "§fBedwars FKDR: " + StatPalette.colorForFkdr(fkdr)
-                        + String.format(Locale.ROOT, "%.2f", fkdr);
-            }
-            case "bedwars_wins":
-                return "§fBedwars Wins: " + StatPalette.colorForWins(stats.bwWins) + stats.bwWins;
-            case "bedwars_games":
-                return "§fBedwars Games: §e" + stats.bwGames;
-            case "duels_kd":
-                return "§fDuels KD: §e" + String.format(Locale.ROOT, "%.2f", stats.duelsKd());
-            case "duels_wins":
-                return "§fDuels Wins: " + StatPalette.colorForWins(stats.duelsWins) + stats.duelsWins;
-            case "practice_kills":
-                return "§fPractice Kills: §e" + stats.practiceKills;
-            default:
-                return "§fBedwars Level: " + StatPalette.colorForLevel(stats.bedwarsLevel)
-                        + "[" + stats.bedwarsLevel + "✩] ";
-        }
     }
 }

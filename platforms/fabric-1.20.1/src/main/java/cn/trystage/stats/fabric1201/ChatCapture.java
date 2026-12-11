@@ -1,30 +1,60 @@
 package cn.trystage.stats.fabric1201;
 
-import cn.trystage.stats.core.KeyStore;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * 聊天抓 key：玩家在服务器里执行 {@code /api new} 拿到 key 时，本地截获并落盘，
- * 省掉手抄。判定逻辑在 {@link KeyStore#acceptChatLine(String)}，这里只做事件转发。
+ * 聊天抓 key：玩家执行 {@code /api new}，服务器把 key 塞在聊天里发回来。
+ * 按顺序喂给 core 的 {@link cn.trystage.stats.core.lobby.ChatKeys#onChatValues(List)}：
+ * 整行纯文本 → 各层"点击复制"负载。整段 click 解析包 {@code catch (Throwable)}，
+ * 映射对不上只丢这一次，不影响聊天显示。
  */
 final class ChatCapture {
 
-    private static final KeyStore KEYS = new KeyStore("");
-
-    static void register() {
-        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
-                accept(message.getString()));
-        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) ->
-                accept(message.getString()));
+    private ChatCapture() {
     }
 
-    private static void accept(String line) {
-        if (line == null) {
+    static void accept(String line) {
+        if (line == null || line.isEmpty()) {
             return;
         }
-        if (KEYS.acceptChatLine(line)) {
-            ClientRuntime.SETTINGS.apiKey = KEYS.get();
-            TrystageStatsFabric.LOG("captured api key from chat");
+        List<String> values = new ArrayList<String>(1);
+        values.add(line);
+        ClientRuntime.CHAT_KEYS.onChatValues(values);
+    }
+
+    static void acceptText(Text message) {
+        if (message == null) {
+            return;
+        }
+        List<String> values = new ArrayList<String>(4);
+        values.add(message.getString());
+        collectClickValues(message, values, 0);
+        ClientRuntime.CHAT_KEYS.onChatValues(values);
+    }
+
+    private static void collectClickValues(Text text, List<String> out, int depth) {
+        if (text == null || depth > 6) {
+            return;
+        }
+        try {
+            Style style = text.getStyle();
+            ClickEvent click = style == null ? null : style.getClickEvent();
+            if (click != null) {
+                String v = click.getValue();
+                if (v != null && !v.isEmpty()) {
+                    out.add(v);
+                }
+            }
+        } catch (Throwable ignored) {
+            // 映射对不上就这一层跳过
+        }
+        for (Text child : text.getSiblings()) {
+            collectClickValues(child, out, depth + 1);
         }
     }
 }

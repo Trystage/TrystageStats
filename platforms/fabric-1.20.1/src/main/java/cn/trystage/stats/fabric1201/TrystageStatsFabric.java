@@ -14,9 +14,10 @@ public final class TrystageStatsFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FabricConfig.load();
+        ChatEvents.register();
+        FabricCommands.register();
+        OverlayKeybind.register();
         HudOverlay.register();
-        OnlinePlayers.register();
-        ChatCapture.register();
         TrystageStatsFabric.LOG("trystagestats initialized");
     }
 
@@ -24,3 +25,4 @@ public final class TrystageStatsFabric implements ClientModInitializer {
         System.out.println("[trystagestats] " + msg);
     }
 }
+

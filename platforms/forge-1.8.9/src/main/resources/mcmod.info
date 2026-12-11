@@ -2,10 +2,16 @@
   {
     "modid": "trystagestats",
     "name": "TrystageStats",
-    "description": "Trystage stats: HUD overview, line above head, chat key capture.",
+    "description": "Trystage 大厅战绩查询：面板、头顶战绩、进出名单。",
     "version": "${version}",
     "mcversion": "${mc_version}",
     "authorList": ["Trystage"],
-    "url": "https://api.trystage.cn"
+    "credits": "",
+    "logoFile": "",
+    "url": "",
+    "updateUrl": "",
+    "parent": "",
+    "screenshots": [],
+    "dependencies": []
   }
 ]

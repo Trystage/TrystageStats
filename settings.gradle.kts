@@ -33,7 +33,7 @@ val modernPlatforms = listOf(
  *    ForgeGradle 支持 Gradle 9 之后才能编。
  */
 
-val enabled = (providers.gradleProperty("trystage.modules").orNull ?: "forge-1.20.1")
+val enabled = (providers.gradleProperty("trystage.modules").orNull ?: modernPlatforms.joinToString(","))
     .split(',')
     .map { it.trim() }
     .filter { it.isNotEmpty() }

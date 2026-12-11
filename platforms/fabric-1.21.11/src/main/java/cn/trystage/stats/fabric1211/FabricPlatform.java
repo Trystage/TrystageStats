@@ -4,7 +4,10 @@ import cn.trystage.stats.core.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-/** Fabric 侧 {@link Platform}：主线程队列、聊天栏、日志。 */
+/**
+ * Fabric 侧的 {@link Platform}：主线程队列用 {@code Minecraft#execute}，
+ * 聊天栏用 {@code Component}，日志先走 stdout。
+ */
 final class FabricPlatform implements Platform {
 
     static final FabricPlatform INSTANCE = new FabricPlatform();
@@ -19,7 +22,7 @@ final class FabricPlatform implements Platform {
 
     @Override
     public void log(String message) {
-        System.out.println("[trystagestats] " + message);
+        TrystageStatsFabric.LOG(message);
     }
 
     @Override

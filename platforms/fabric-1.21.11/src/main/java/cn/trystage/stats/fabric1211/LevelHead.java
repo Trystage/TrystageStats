@@ -1,11 +1,12 @@
 package cn.trystage.stats.fabric1211;
 
 import cn.trystage.stats.core.ApiResult;
-import cn.trystage.stats.core.CoreSettings;
-import cn.trystage.stats.core.ui.OverlayLayout;
+import cn.trystage.stats.core.ui.LevelHeadRules;
+import cn.trystage.stats.core.ui.LevelHeadText;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.world.phys.Vec3;
@@ -25,8 +26,7 @@ public final class LevelHead {
     /** 由 {@code EntityRendererMixin} 调用。 */
     public static void draw(EntityRenderState state, PoseStack pose, SubmitNodeCollector collector,
                             CameraRenderState camera) {
-        CoreSettings s = ClientRuntime.SETTINGS;
-        if (!s.levelHead || state == null || state.isInvisible) {
+        if (state == null || !ClientRuntime.SETTINGS.levelHead) {
             return;
         }
         String name = playerName(state);
@@ -34,20 +34,39 @@ public final class LevelHead {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (!s.showOwnTag && mc.player != null && name.equalsIgnoreCase(mc.player.getGameProfile().name())) {
+        if (mc.player == null) {
+            return;
+        }
+        boolean self = isSelf(state, mc, name);
+        double distSq = state.distanceToCameraSq;
+        if (!LevelHeadRules.visible(ClientRuntime.SETTINGS, self, state.isInvisible, false, distSq)) {
+            return;
+        }
+        if (!ClientRuntime.SESSION.isListed(name)) {
             return;
         }
 
         ApiResult result = ClientRuntime.CACHE.peek(name);
-        String line = result != null && result.isOk()
-                ? OverlayLayout.headLine(result.stats)
-                : "\u00a78\u6218\u7ee9\u67e5\u8be2\u4e2d";
+        String line = LevelHeadText.text(result != null && result.isOk() ? result.stats : null,
+                ClientRuntime.SETTINGS.levelHeadMode);
 
-        Vec3 attachment = state.nameTagAttachment != null
-                ? state.nameTagAttachment.add(0.0D, 0.35D, 0.0D)
-                : new Vec3(0.0D, state.boundingBoxHeight + 0.5D, 0.0D);
-        collector.submitNameTag(pose, attachment, 0, Legacy.toComponent(line), true,
+        double dy = 0.35D + LevelHeadText.offsetY(0.0D, hasBelowName(state));
+        Vec3 base = state.nameTagAttachment != null
+                ? state.nameTagAttachment
+                : new Vec3(0.0D, state.boundingBoxHeight, 0.0D);
+        collector.submitNameTag(pose, base.add(0.0D, dy, 0.0D), 0, Legacy.toComponent(line), true,
                 state.lightCoords, state.distanceToCameraSq, camera);
+    }
+
+    private static boolean isSelf(EntityRenderState state, Minecraft mc, String name) {
+        if (state instanceof AvatarRenderState avatar && mc.player != null && avatar.id == mc.player.getId()) {
+            return true;
+        }
+        return mc.player != null && name.equalsIgnoreCase(mc.player.getGameProfile().name());
+    }
+
+    private static boolean hasBelowName(EntityRenderState state) {
+        return state instanceof AvatarRenderState avatar && avatar.scoreText != null;
     }
 
     /** 名字牌内容里取最后一个空格后的片段（原版名字牌常带队伍/前缀文字）。 */

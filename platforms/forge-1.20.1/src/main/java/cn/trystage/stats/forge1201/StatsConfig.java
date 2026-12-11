@@ -1,6 +1,8 @@
 package cn.trystage.stats.forge1201;
 
 import cn.trystage.stats.core.CoreSettings;
+import cn.trystage.stats.core.ui.LevelHeadText;
+import cn.trystage.stats.core.ui.OverlayGeometry;
 import cn.trystage.stats.core.ui.OverlayLayout;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.config.ModConfig;
@@ -44,10 +46,12 @@ final class StatsConfig {
         LEVEL_HEAD_MODE = b.comment("头顶指标：bedwars_level/bedwars_fkdr/bedwars_wins/bedwars_games"
                 + "/duels_kd/duels_wins/practice_kills"
                 + "（和面板的 overlayType 是两套东西，互不影响；duels_wins 上游无 wins 字段，恒为 0）")
-                .define("levelHeadMode", "bedwars_level", value -> "bedwars_level".equals(value)
-                        || "bedwars_fkdr".equals(value) || "bedwars_wins".equals(value)
-                        || "bedwars_games".equals(value) || "duels_kd".equals(value)
-                        || "duels_wins".equals(value) || "practice_kills".equals(value));
+                .define("levelHeadMode", "bedwars_level", new java.util.function.Predicate<Object>() {
+                    @Override
+                    public boolean test(Object value) {
+                        return value instanceof String && LevelHeadText.isMode((String) value);
+                    }
+                });
         OVERLAY_TYPE = b.comment("面板类型：bedwars / duels / practice")
                 // 同 hudAnchor：键缺失时 FG 会把 null 传给校验器，必须先判 null 再 contains
                 .define("overlayType", OverlayLayout.DEFAULT_TYPE, value -> value != null
@@ -63,7 +67,7 @@ final class StatsConfig {
                 + "（free=手动 hudX/hudY；v1~v3=吸屏幕宽 1/4、1/2、3/4 竖轴；"
                 + "h1~h3=吸屏幕高 1/4、1/2、3/4 横轴；v?h?=两轴交点，共 9 个）")
                 // 注意：键缺失时 FG 会把 null 传给校验器，Set.of(...).contains(null) 直接 NPE，必须先判 null
-                .define("hudAnchor", "free", value -> value != null && HudOverlay.ANCHORS.contains(value));
+                .define("hudAnchor", "free", value -> value != null && OverlayGeometry.ANCHORS.contains(value));
         CACHE_TTL_SECONDS = b.comment("同一个人的缓存时间（秒）").defineInRange("cacheTtlSeconds", 300, 30, 3600);
         MAX_CONCURRENT_REQUESTS = b.comment("同时进行的请求数，别调太高，接口会限流")
                 .defineInRange("maxConcurrentRequests", 2, 1, 8);
@@ -102,14 +106,14 @@ final class StatsConfig {
 
     /** 运行时改面板缩放（/overlay scale）。 */
     static void setScale(double scale) {
-        double clamped = Math.max(0.5D, Math.min(2.0D, scale));
-        HUD_SCALE.set(clamped);
-        ClientRuntime.SETTINGS.hudScale = (float) clamped;
+        float clamped = OverlayGeometry.clampScale((float) scale);
+        HUD_SCALE.set((double) clamped);
+        ClientRuntime.SETTINGS.hudScale = clamped;
     }
 
     /** 运行时改面板对齐锚点（聊天栏拖动吸附落盘）。非法值忽略。 */
     static void setAnchor(String anchor) {
-        if (anchor == null || !HudOverlay.ANCHORS.contains(anchor)) {
+        if (anchor == null || !OverlayGeometry.ANCHORS.contains(anchor)) {
             return;
         }
         HUD_ANCHOR.set(anchor);
@@ -150,6 +154,7 @@ final class StatsConfig {
     static void bind() {
         CoreSettings s = ClientRuntime.SETTINGS;
         s.apiKey = cn.trystage.stats.core.KeyStore.normalize(API_KEY.get());
+        ClientRuntime.KEYS.set(s.apiKey, false);
         s.overlay = OVERLAY.get();
         s.levelHead = LEVEL_HEAD.get();
         s.levelHeadMode = LEVEL_HEAD_MODE.get();
@@ -161,7 +166,7 @@ final class StatsConfig {
         s.hudMaxRows = HUD_MAX_ROWS.get();
         s.hudScale = HUD_SCALE.get().floatValue();
         String anchor = HUD_ANCHOR.get();
-        s.hudAnchor = anchor != null && HudOverlay.ANCHORS.contains(anchor) ? anchor : "free";
+        s.hudAnchor = anchor != null && OverlayGeometry.ANCHORS.contains(anchor) ? anchor : "free";
         s.cacheTtlSeconds = CACHE_TTL_SECONDS.get();
         s.maxConcurrentRequests = MAX_CONCURRENT_REQUESTS.get();
     }

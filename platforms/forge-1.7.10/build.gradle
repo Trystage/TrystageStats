@@ -8,9 +8,6 @@ buildscript {
     }
 }
 
-apply plugin: 'forge'
-apply plugin: 'java'
-
 ext {
     mc_version = '1.7.10'
     forge_version = '1.7.10-10.13.4.1614-1.7.10'
@@ -20,21 +17,24 @@ ext {
 version = "${mod_version}-${mc_version}"
 group = 'cn.trystage.stats'
 
+apply plugin: 'java'
+apply plugin: 'forge'
+
+jar {
+    baseName = 'trystagestats-1.7.10'
+}
+
 minecraft {
-    version = "1.7.10-10.13.4.1614"
+    version = '1.7.10-10.13.4.1614-1.7.10'
     runDir = 'run'
 }
 
+compileJava.options.encoding = 'UTF-8'
+tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
 sourceCompatibility = 1.8
 targetCompatibility = 1.8
 
-sourceSets {
-    main {
-        java {
-            srcDir rootProject.file('core/src/main/java')
-        }
-    }
-}
+// FG 1.2 会把源码拷到 build/sources/main/java 再编译，core 必须一起拷进去
 
 processResources {
     inputs.property 'version', version
@@ -43,5 +43,4 @@ processResources {
     }
 }
 
-// 注意：FG 1.2 只能在 Gradle 4.10.3 + JDK 8 下运行（老 mapping 生成器），
-// 构建命令见 docs/BUILD.md，本模块不参与根工程的 8.12 构建。
+sourceSets.main.java.srcDirs = [file('src/main/java'), file('../../core/src/main/java')]

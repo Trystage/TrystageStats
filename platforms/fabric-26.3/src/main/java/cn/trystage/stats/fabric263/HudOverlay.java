@@ -1,22 +1,43 @@
 package cn.trystage.stats.fabric263;
 
 import cn.trystage.stats.core.CoreSettings;
+import cn.trystage.stats.core.ui.OverlayGeometry;
 import cn.trystage.stats.core.ui.OverlayLayout;
 import cn.trystage.stats.core.ui.StatPalette;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import org.joml.Matrix3x2fStack;
 
 import java.util.List;
 
 /**
- * HUD 面板（Fabric 1.21.11）：由 {@code GuiMixin} 在 {@code Gui#render} 结尾调用，
- * 绘制逻辑与 Forge 模块逐行一致。
+ * HUD 面板（Fabric 1.21.11）：由 {@code GuiMixin} 在 {@code Gui#render} 结尾调用。
+ * 布局/缩放/锚点/颜色全部来自 core，这里只负责画和记 bounds。
  */
 public final class HudOverlay {
 
-    private static final int LINE_HEIGHT = 10;
-    private static final int PADDING = 3;
+    private static volatile int boundsX;
+    private static volatile int boundsY;
+    private static volatile int boundsW;
+    private static volatile int boundsH;
+
+    public static int boundsX() {
+        return boundsX;
+    }
+
+    public static int boundsY() {
+        return boundsY;
+    }
+
+    public static int boundsW() {
+        return boundsW;
+    }
+
+    public static int boundsH() {
+        return boundsH;
+    }
 
     private HudOverlay() {
     }
@@ -28,40 +49,51 @@ public final class HudOverlay {
             return;
         }
 
-        List<OverlayLayout.Row> rows = OverlayLayout.build(OnlinePlayers.online(), ClientRuntime.CACHE, s.hudMaxRows);
+        List<OverlayLayout.Row> rows = OverlayLayout.build(
+                ClientRuntime.SESSION.names(), ClientRuntime.CACHE, s.hudMaxRows, s.overlayType);
         if (rows.isEmpty()) {
             return;
         }
 
         Font font = mc.font;
-        String header = OverlayLayout.header(knownCount(rows), rows.size());
-        int width = font.width(header);
+        String header = OverlayGeometry.header(s, s.overlayType, rows);
+        int content = font.width(header);
         for (OverlayLayout.Row row : rows) {
-            width = Math.max(width, font.width(row.text));
+            content = Math.max(content, font.width(row.text));
         }
 
-        int x = s.hudX;
-        int y = s.hudY;
-        int bottom = y + (rows.size() + 1) * LINE_HEIGHT + PADDING;
-        g.fill(x - PADDING, y - PADDING, x + width + PADDING, bottom, 0x66000000);
-        g.drawString(font, header, x, y, 0xFFFFFF, false);
+        int pw = OverlayGeometry.panelWidth(content);
+        int ph = OverlayGeometry.panelHeight(rows.size());
+        int screenW = mc.getWindow().getGuiScaledWidth();
+        int screenH = mc.getWindow().getGuiScaledHeight();
+        float scale = OverlayGeometry.effectiveScale(typedChatText(mc), s.hudScale);
+        int[] pos = OverlayGeometry.anchorPos(s.hudAnchor, s.hudX, s.hudY, screenW, screenH, pw, ph);
 
-        int rowY = y + LINE_HEIGHT + 1;
+        Matrix3x2fStack pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(pos[0], pos[1]);
+        pose.scale(scale, scale);
+        g.fill(0, 0, pw, ph, 0x66000000);
+        g.drawString(font, header, OverlayGeometry.PADDING + 1, OverlayGeometry.PADDING, 0xFFFFFF, false);
+
+        int rowY = OverlayGeometry.PADDING + OverlayGeometry.LINE_HEIGHT + 1;
         for (OverlayLayout.Row row : rows) {
-            g.fill(x - PADDING, rowY, x - PADDING + 1, rowY + LINE_HEIGHT - 1,
-                    StatPalette.argb(row.tierColor, 0xFF));
-            g.drawString(font, row.text, x + 4, rowY, 0xFFFFFF, false);
-            rowY += LINE_HEIGHT;
+            g.fill(0, rowY, 1, rowY + OverlayGeometry.LINE_HEIGHT - 2, StatPalette.argb(row.tierColor, 0xFF));
+            g.drawString(font, row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFF, false);
+            rowY += OverlayGeometry.LINE_HEIGHT;
         }
+        g.fill(pw - 4, ph - 4, pw, ph, 0x99FFFFFF);
+        pose.popMatrix();
+
+        boundsX = pos[0];
+        boundsY = pos[1];
+        boundsW = (int) (pw * scale);
+        boundsH = (int) (ph * scale);
+        ScreenMover.poll(mc);
     }
 
-    private static int knownCount(List<OverlayLayout.Row> rows) {
-        int n = 0;
-        for (OverlayLayout.Row row : rows) {
-            if (row.known) {
-                n++;
-            }
-        }
-        return n;
+    private static String typedChatText(Minecraft mc) {
+        // ChatScreen#input 是 protected，缩放预览只走指令/拖角
+        return null;
     }
 }

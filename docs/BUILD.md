@@ -88,3 +88,27 @@ if (stats != null) {
 - **首次构建卡住**：要拉 Minecraft、映射和加载器，网慢属于正常；离线环境只能跑 `:core:check`。
 - **改了配置没生效**：Forge 侧保存后触发 `ModConfigEvent`，会自动 rebind 到同一个 `CoreSettings` 实例，
   不需要重启客户端。
+
+## Legacy 平台：1.8.9 / 1.7.10
+
+这两个版本不能进主工程（Gradle 8.12），各自带独立 wrapper，构建链路如下：
+
+| 平台 | 工具链 | Gradle | JDK | 命令 |
+| --- | --- | --- | --- | --- |
+| forge-1.8.9 | ForgeGradle 2.1 (1.8.9-11.15.1.2318) | 4.10.3（模块自带 wrapper） | 8 | `platforms/forge-1.8.9/gradlew.bat build` |
+| forge-1.7.10 | ForgeGradle 1.2 (1.7.10-10.13.4.1614) | 2.14（`F:\ideaproject\gradle-2.14`） | 8 | `gradle-2.14\bin\gradle.bat build` |
+
+一键构建（两个都跑）：`.\build-legacy.ps1`
+
+### 踩过的坑（改之前先看）
+
+1. **核心源码不会被自动带上**：FG 1.2 / 2.1 都把源码先拷到 `build/sources/main/java` 再编译，所以要在 `build.gradle` 里
+   把 `../../core/src/main/java` 加进 `sourceSets.main.java.srcDirs`；1.8.9 用 `copy` 任务补，1.7.10 用 `srcDirs`。
+2. **FG 1.2 只认 Gradle 2.x**：Gradle 4.10.3 下 apply `forge` 插件会直接抛 `You must set the Minecraft Version!`。
+3. **javac 默认按 GBK 读源码**：中文注释/字符串必须显式 `options.encoding = 'UTF-8'`，否则报"未结束的字符串"。
+   1.7.10 模块的源码目前是纯 ASCII，避免这条链路继续踩编码。
+4. **1.7.10 API 差异**：`ScaledResolution(mc, displayWidth, displayHeight)`、`KeyBinding.setKeyBindState`、
+   `RenderManager.instance`、`getCommandSenderName()`、`cpw.mods.fml.*`、`@Mod` 没有 `clientSideOnly`；
+   没有 `addScheduledTask`，主线程任务走 `ForgeStatsPlatform` 的队列 + 客户端 tick 排空。
+5. 产物：`platforms/forge-1.8.9/build/libs/trystagestats-1.8.9-<ver>-1.8.9.jar`、
+   `platforms/forge-1.7.10/build/libs/trystagestats-1.7.10-<ver>-1.7.10.jar`。**不要拷进任何 `run/mods`**。

@@ -1,6 +1,10 @@
 package cn.trystage.stats.fabric263;
 
 import cn.trystage.stats.core.CoreSettings;
+import cn.trystage.stats.core.KeyStore;
+import cn.trystage.stats.core.ui.LevelHeadText;
+import cn.trystage.stats.core.ui.OverlayGeometry;
+import cn.trystage.stats.core.ui.OverlayLayout;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -12,71 +16,137 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * 配置：{@code config/trystagestats.properties}，字段名与 {@link CoreSettings} 一一对应，
- * 与 Forge 模块的 mods.toml 配置项同名同默认值。
+ * Fabric 侧配置：{@code config/trystagestats.properties}。
+ * 字段名与 Forge 模块的 toml 配置项同名同默认值，读写都在这里。
  */
 final class FabricConfig {
 
     private static final String FILE_NAME = "trystagestats.properties";
 
+    private static Properties props = new Properties();
+    private static Path path;
+
     private FabricConfig() {
     }
 
     static void load() {
-        Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
-        Properties props = new Properties();
+        path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+        props = new Properties();
+        bind();
         if (Files.exists(path)) {
             try (Reader r = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
                 props.load(r);
+                bind();
             } catch (IOException e) {
-                System.out.println("[trystagestats] read config failed: " + e);
-            }
-        } else {
-            defaults(props);
-            try {
-                Files.createDirectories(path.getParent());
-                try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                    props.store(w, "TrystageStats - https://api.trystage.cn");
-                }
-            } catch (IOException e) {
-                System.out.println("[trystagestats] write default config failed: " + e);
+                TrystageStatsFabric.LOG("read config failed: " + e);
             }
         }
-        bind(props);
+        bind();
+        save();
     }
 
-    private static void defaults(Properties p) {
-        p.setProperty("apiKey", "");
-        p.setProperty("overlay", "true");
-        p.setProperty("levelHead", "true");
-        p.setProperty("showOwnTag", "false");
-        p.setProperty("hudX", "4");
-        p.setProperty("hudY", "4");
-        p.setProperty("hudMaxRows", "8");
-        p.setProperty("cacheTtlSeconds", "300");
-        p.setProperty("maxConcurrentRequests", "2");
+    static void save() {
+        if (path == null) {
+            return;
+        }
+        try {
+            Files.createDirectories(path.getParent());
+            try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+                props.store(w, "TrystageStats - https://api.trystage.cn");
+            }
+        } catch (IOException e) {
+            TrystageStatsFabric.LOG("write config failed: " + e);
+        }
     }
 
-    private static void bind(Properties p) {
+    static void bind() {
         CoreSettings s = ClientRuntime.SETTINGS;
-        s.apiKey = p.getProperty("apiKey", "").trim();
-        s.overlay = bool(p, "overlay", true);
-        s.levelHead = bool(p, "levelHead", true);
-        s.showOwnTag = bool(p, "showOwnTag", false);
-        s.hudX = num(p, "hudX", 4);
-        s.hudY = num(p, "hudY", 4);
-        s.hudMaxRows = num(p, "hudMaxRows", 8);
-        s.cacheTtlSeconds = num(p, "cacheTtlSeconds", 300);
-        s.maxConcurrentRequests = num(p, "maxConcurrentRequests", 2);
+        s.apiKey = KeyStore.normalize(str("apiKey", ""));
+        ClientRuntime.KEYS.set(s.apiKey, false);
+        s.overlay = bool("overlay", true);
+        s.overlayType = OverlayLayout.normalize(str("overlayType", OverlayLayout.DEFAULT_TYPE));
+        s.levelHead = bool("levelHead", true);
+        s.levelHeadMode = LevelHeadText.isMode(str("levelHeadMode", "bedwars_level"))
+                ? str("levelHeadMode", "bedwars_level") : "bedwars_level";
+        s.showOwnTag = bool("showOwnTag", false);
+        s.hudX = num("hudX", 4);
+        s.hudY = num("hudY", 4);
+        s.hudMaxRows = num("hudMaxRows", 8);
+        s.hudScale = OverlayGeometry.clampScale((float) dbl("hudScale", 1.0D));
+        String anchor = str("hudAnchor", "free");
+        s.hudAnchor = OverlayGeometry.ANCHORS.contains(anchor) ? anchor : "free";
+        s.maxConcurrentRequests = num("maxConcurrentRequests", 2);
     }
 
-    private static boolean bool(Properties p, String key, boolean def) {
-        String v = p.getProperty(key);
+    static void setApiKey(String key) {
+        String k = KeyStore.normalize(key);
+        props.setProperty("apiKey", k);
+        ClientRuntime.SETTINGS.apiKey = k;
+        ClientRuntime.KEYS.set(k, false);
+        save();
+    }
+
+    static void setLevelHead(boolean on) {
+        props.setProperty("levelHead", String.valueOf(on));
+        ClientRuntime.SETTINGS.levelHead = on;
+        save();
+    }
+
+    static void setLevelHeadMode(String mode) {
+        props.setProperty("levelHeadMode", mode);
+        ClientRuntime.SETTINGS.levelHeadMode = mode;
+        save();
+    }
+
+    static void setOverlay(boolean on) {
+        props.setProperty("overlay", String.valueOf(on));
+        ClientRuntime.SETTINGS.overlay = on;
+        save();
+    }
+
+    static void setOverlayType(String type) {
+        String normalized = OverlayLayout.normalize(type);
+        props.setProperty("overlayType", normalized);
+        ClientRuntime.SETTINGS.overlayType = normalized;
+        save();
+    }
+
+    static void setPosition(int x, int y) {
+        props.setProperty("hudX", String.valueOf(Math.max(0, x)));
+        props.setProperty("hudY", String.valueOf(Math.max(0, y)));
+        ClientRuntime.SETTINGS.hudX = Math.max(0, x);
+        ClientRuntime.SETTINGS.hudY = Math.max(0, y);
+        save();
+    }
+
+    static void setScale(float scale) {
+        float clamped = OverlayGeometry.clampScale(scale);
+        props.setProperty("hudScale", String.valueOf(clamped));
+        ClientRuntime.SETTINGS.hudScale = clamped;
+        save();
+    }
+
+    static void setAnchor(String anchor) {
+        if (anchor == null || !OverlayGeometry.ANCHORS.contains(anchor)) {
+            return;
+        }
+        props.setProperty("hudAnchor", anchor);
+        ClientRuntime.SETTINGS.hudAnchor = anchor;
+        save();
+    }
+
+    private static String str(String key, String def) {
+        String v = props.getProperty(key);
+        return v == null ? def : v.trim();
+    }
+
+    private static boolean bool(String key, boolean def) {
+        String v = props.getProperty(key);
         return v == null ? def : Boolean.parseBoolean(v.trim());
     }
 
-    private static int num(Properties p, String key, int def) {
-        String v = p.getProperty(key);
+    private static int num(String key, int def) {
+        String v = props.getProperty(key);
         if (v == null) {
             return def;
         }
@@ -86,4 +156,17 @@ final class FabricConfig {
             return def;
         }
     }
+
+    private static double dbl(String key, double def) {
+        String v = props.getProperty(key);
+        if (v == null) {
+            return def;
+        }
+        try {
+            return Double.parseDouble(v.trim());
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
 }
+

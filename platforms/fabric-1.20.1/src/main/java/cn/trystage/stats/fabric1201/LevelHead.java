@@ -1,19 +1,14 @@
 package cn.trystage.stats.fabric1201;
 
-import cn.trystage.stats.core.ApiResult;
-import cn.trystage.stats.core.CoreSettings;
-import cn.trystage.stats.core.ui.OverlayLayout;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
+import cn.trystage.stats.core.ui.LevelHeadText;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 
+
 /**
- * 头顶战绩行（Fabric 1.20.1）。
+ * 头顶战绩行（Fabric）。
  *
- * <p>Fabric API 没有"名牌渲染"事件，这里用 Mixin 挂在 {@code EntityRenderer#render} 的 HEAD：
+ * <p>Fabric 没有"名牌渲染"事件，这里用 Mixin 挂在 {@code EntityRenderer#render} 的 HEAD：
  * 那一瞬间矩阵已经站在实体脚底，抬到头顶上方再画一行字即可（不涉及原版名牌逻辑，风险最小）。
  */
 public final class LevelHead {
@@ -22,36 +17,46 @@ public final class LevelHead {
     }
 
     /** 由 {@code EntityRendererMixin} 调用。 */
-    public static void draw(Entity entity, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
-        CoreSettings s = ClientRuntime.SETTINGS;
-        if (!s.levelHead || !(entity instanceof PlayerEntity player)) {
+    public static void draw(Entity entity, net.minecraft.client.util.math.MatrixStack matrices,
+                            net.minecraft.client.render.VertexConsumerProvider vertexConsumers, int light) {
+        if (!(entity instanceof PlayerEntity player)) {
             return;
         }
-        if (player.isInvisible()) {
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.player == null || mc.world == null) {
             return;
         }
-        MinecraftClient mc = MinecraftClient.getInstance();
         String name = player.getGameProfile().getName();
-        if (!s.showOwnTag && mc.player != null && name.equals(mc.player.getGameProfile().getName())) {
+        double distanceSq = player.squaredDistanceTo(mc.player);
+        if (!cn.trystage.stats.core.ui.LevelHeadRules.visible(
+                ClientRuntime.SETTINGS, name.equals(mc.player.getGameProfile().getName()),
+                player.isInvisible(), false, distanceSq)) {
+            return;
+        }
+        if (!ClientRuntime.SESSION.isListed(name)) {
             return;
         }
 
-        ApiResult result = ClientRuntime.CACHE.peek(name);
-        String line = result != null && result.isOk()
-                ? OverlayLayout.headLine(result.stats)
-                : "§8战绩查询中";
+        String line = LevelHeadText.text(ClientRuntime.CACHE.peek(name) != null
+                        && ClientRuntime.CACHE.peek(name).isOk()
+                        ? ClientRuntime.CACHE.peek(name).stats : null,
+                ClientRuntime.SETTINGS.levelHeadMode);
 
-        TextRenderer font = mc.textRenderer;
+        var font = mc.textRenderer;
         matrices.push();
-        matrices.translate(0.0D, player.getHeight() + 0.5D, 0.0D);
-        // 让文字面朝摄像机（与原版名牌同一个手法）
+        matrices.translate(0.0D, player.getHeight() + LevelHeadText.offsetY(0.25D, hasBelowName(mc)), 0.0D);
         matrices.multiply(mc.gameRenderer.getCamera().getRotation());
         matrices.scale(-0.025F, -0.025F, 0.025F);
 
         int background = (int) (mc.options.getTextBackgroundOpacity(0.25F) * 255.0F) << 24;
         float half = font.getWidth(line) / 2.0F;
         font.draw(line, -half, 0.0F, 0x20FFFFFF, false, matrices.peek().getPositionMatrix(),
-                vertexConsumers, TextRenderer.TextLayerType.SEE_THROUGH, background, light);
+                vertexConsumers, net.minecraft.client.font.TextRenderer.TextLayerType.SEE_THROUGH, background, light);
         matrices.pop();
+    }
+
+    private static boolean hasBelowName(net.minecraft.client.MinecraftClient mc) {
+        // 1.20.1 的 DisplaySlot 是 int：0=list, 1=sidebar, 2=below_name
+        return mc.world.getScoreboard().getObjectiveForSlot(2) != null;
     }
 }

@@ -1,66 +1,128 @@
 package cn.trystage.stats.forge189;
 
 import cn.trystage.stats.core.CoreSettings;
+import cn.trystage.stats.core.ui.OverlayGeometry;
 import cn.trystage.stats.core.ui.OverlayLayout;
 import cn.trystage.stats.core.ui.StatPalette;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import org.lwjgl.opengl.GL11;
 
 import java.util.List;
 
-/** HUD 面板（1.8.9）：没有图层事件，挂在 {@code RenderGameOverlayEvent.Post(TEXT)} 上直接画。 */
+/**
+ * HUD 面板（1.8.9）：布局/缩放/锚点/颜色全部来自 core，这边只负责画和记 bounds。
+ * 1.8.9 没有 GuiGraphics，直接用 {@link FontRenderer} + GL11。
+ */
 final class HudOverlay {
 
-    private static final int LINE_HEIGHT = 10;
-    private static final int PADDING = 3;
+    private static volatile int boundsX;
+    private static volatile int boundsY;
+    private static volatile int boundsW;
+    private static volatile int boundsH;
 
-    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-    public void onRenderOverlay(RenderGameOverlayEvent.Post event) {
+    HudOverlay() {
+    }
+
+    static int boundsX() {
+        return boundsX;
+    }
+
+    static int boundsY() {
+        return boundsY;
+    }
+
+    static int boundsW() {
+        return boundsW;
+    }
+
+    static int boundsH() {
+        return boundsH;
+    }
+
+    @SubscribeEvent
+    public void onRender(RenderGameOverlayEvent.Post event) {
         if (event.type != RenderGameOverlayEvent.ElementType.TEXT) {
             return;
         }
-        CoreSettings s = TrystageStatsMod.settings;
         Minecraft mc = Minecraft.getMinecraft();
-        if (!s.overlay || mc.theWorld == null || mc.currentScreen != null) {
+        CoreSettings s = ClientRuntime.settings;
+        if (s == null || !s.overlay || mc.thePlayer == null) {
+            boundsW = 0;
+            boundsH = 0;
             return;
         }
 
-        List<OverlayLayout.Row> rows = OverlayLayout.build(OnlinePlayers.online(), TrystageStatsMod.cache, s.hudMaxRows);
+        List<OverlayLayout.Row> rows = OverlayLayout.build(
+                ClientRuntime.session.names(), ClientRuntime.cache, s.hudMaxRows, s.overlayType);
         if (rows.isEmpty()) {
+            boundsW = 0;
+            boundsH = 0;
             return;
         }
 
         FontRenderer font = mc.fontRendererObj;
-        String header = OverlayLayout.header(knownCount(rows), rows.size());
-        int width = font.getStringWidth(header);
+        String header = OverlayGeometry.header(s, s.overlayType, rows);
+        int content = font.getStringWidth(header);
         for (OverlayLayout.Row row : rows) {
-            width = Math.max(width, font.getStringWidth(row.text));
+            content = Math.max(content, font.getStringWidth(row.text));
         }
 
-        int x = s.hudX;
-        int y = s.hudY;
-        int bottom = y + (rows.size() + 1) * LINE_HEIGHT + PADDING;
-        Gui.drawRect(x - PADDING, y - PADDING, x + width + PADDING, bottom, 0x66000000);
-        font.drawStringWithShadow(header, x, y, 0xFFFFFF);
+        int pw = OverlayGeometry.panelWidth(content);
+        int ph = OverlayGeometry.panelHeight(rows.size());
+        ScaledResolution res = new ScaledResolution(mc);
+        int screenW = res.getScaledWidth();
+        int screenH = res.getScaledHeight();
+        float scale = OverlayGeometry.effectiveScale(typedChatText(mc), s.hudScale);
+        int[] pos = OverlayGeometry.anchorPos(s.hudAnchor, s.hudX, s.hudY, screenW, screenH, pw, ph);
 
-        int rowY = y + LINE_HEIGHT + 1;
+        GL11.glPushMatrix();
+        GL11.glScalef(scale, scale, scale);
+        GL11.glTranslatef(pos[0] / scale, pos[1] / scale, 0.0F);
+        drawRect(0, 0, pw, ph, 0x66000000);
+        font.drawStringWithShadow(header, OverlayGeometry.PADDING + 1, OverlayGeometry.PADDING, 0xFFFFFF);
+
+        int rowY = OverlayGeometry.PADDING + OverlayGeometry.LINE_HEIGHT + 1;
         for (OverlayLayout.Row row : rows) {
-            Gui.drawRect(x - PADDING, rowY, x - PADDING + 1, rowY + LINE_HEIGHT - 1,
-                    StatPalette.argb(row.tierColor, 0xFF));
-            font.drawStringWithShadow(row.text, x + 4, rowY, 0xFFFFFF);
-            rowY += LINE_HEIGHT;
+            drawRect(0, rowY, 1, rowY + OverlayGeometry.LINE_HEIGHT - 2, StatPalette.argb(row.tierColor, 0xFF));
+            font.drawStringWithShadow(row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFF);
+            rowY += OverlayGeometry.LINE_HEIGHT;
         }
+        drawRect(pw - 4, ph - 4, pw, ph, 0x99FFFFFF);
+        GL11.glPopMatrix();
+
+        boundsX = pos[0];
+        boundsY = pos[1];
+        boundsW = (int) (pw * scale);
+        boundsH = (int) (ph * scale);
+        ScreenMover.poll(mc);
     }
 
-    private static int knownCount(List<OverlayLayout.Row> rows) {
-        int n = 0;
-        for (OverlayLayout.Row row : rows) {
-            if (row.known) {
-                n++;
-            }
-        }
-        return n;
+    private static String typedChatText(Minecraft mc) {
+        // 1.8.9 ChatGUI#inputField 是 protected，缩放预览只走指令
+        return null;
+    }
+
+    private static void drawRect(int left, int top, int right, int bottom, int color) {
+        float a = ((color >> 24) & 0xFF) / 255.0F;
+        float r = ((color >> 16) & 0xFF) / 255.0F;
+        float g = ((color >> 8) & 0xFF) / 255.0F;
+        float b = (color & 0xFF) / 255.0F;
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(r, g, b, a);
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glVertex2f(left, bottom);
+        GL11.glVertex2f(right, bottom);
+        GL11.glVertex2f(right, top);
+        GL11.glVertex2f(left, top);
+        GL11.glEnd();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 }

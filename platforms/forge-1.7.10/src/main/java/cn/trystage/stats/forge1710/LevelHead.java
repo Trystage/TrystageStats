@@ -2,63 +2,70 @@ package cn.trystage.stats.forge1710;
 
 import cn.trystage.stats.core.ApiResult;
 import cn.trystage.stats.core.CoreSettings;
-import cn.trystage.stats.core.ui.OverlayLayout;
+import cn.trystage.stats.core.ui.LevelHeadRules;
+import cn.trystage.stats.core.ui.LevelHeadText;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import org.lwjgl.opengl.GL11;
 
-/**
- * 头顶战绩行（1.7.10）。
- *
- * <p>1.7.10 没有名牌事件，挂在 {@code RenderLivingEvent.Specials.Post}：那一帧实体已经画完，
- * 自己压栈摆一个朝向摄像机的矩阵画一行字，不影响原版名牌。
- */
+/** 1.8.9 {@link RenderLivingEvent.Specials.Post} */
 final class LevelHead {
 
-    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-    public void onRenderSpecial(RenderLivingEvent.Specials.Post<EntityPlayer> event) {
-        CoreSettings s = TrystageStatsMod.settings;
-        if (!s.levelHead) {
-            return;
-        }
-        EntityLivingBase entity = event.entity;
-        if (!(entity instanceof EntityPlayer) || entity.isInvisible()) {
-            return;
-        }
+    @SubscribeEvent
+    public void onRenderSpecial(RenderLivingEvent.Specials.Post event) {
+        CoreSettings s = ClientRuntime.settings;
         Minecraft mc = Minecraft.getMinecraft();
-        String name = entity.getCommandSenderName();
-        if (!s.showOwnTag && mc.thePlayer != null && name.equals(mc.thePlayer.getCommandSenderName())) {
+        if (s == null || mc.thePlayer == null) {
+            return;
+        }
+        if (!(event.entity instanceof EntityPlayer)) {
+            return;
+        }
+        EntityPlayer player = (EntityPlayer) event.entity;
+        boolean self = player == mc.thePlayer;
+        boolean invisible = player.isInvisible();
+        boolean discrete = player.isSneaking();
+        double distanceSq = mc.thePlayer.getDistanceSqToEntity(player);
+        if (!LevelHeadRules.visible(s, self, invisible, discrete, distanceSq)) {
             return;
         }
 
-        ApiResult result = TrystageStatsMod.cache.peek(name);
-        String line = result != null && result.isOk()
-                ? OverlayLayout.headLine(result.stats)
-                : "\u00a78\u6218\u7ee9\u67e5\u8be2\u4e2d";
+        String name = player.getGameProfile().getName();
+        if (!ClientRuntime.session.isListed(name)) {
+            return;
+        }
+        ApiResult result = ClientRuntime.cache.peek(name);
+        if (result == null || !result.isOk() || result.stats == null) {
+            return;
+        }
+        String line = LevelHeadText.text(result.stats, s.levelHeadMode);
+        double offsetY = LevelHeadText.offsetY(0.0D, hasBelowName());
 
-        double px = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * event.partialRenderTick;
-        double py = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * event.partialRenderTick;
-        double pz = entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * event.partialRenderTick;
+        RenderManager rm = RenderManager.instance;
+        double dx = event.x - rm.viewerPosX;
+        double dy = event.y + 0.6D + offsetY - rm.viewerPosY;
+        double dz = event.z - rm.viewerPosZ;
 
-        GlStateManager.pushMatrix();
-        net.minecraft.client.renderer.entity.RenderManager rm = net.minecraft.client.renderer.entity.RenderManager.instance;
-        GlStateManager.translate(px - rm.viewerPosX, py + entity.height + 0.55 - rm.viewerPosY, pz - rm.viewerPosZ);
-        GlStateManager.rotate(-rm.playerViewY, 0.0F, 1.0F, 0.0F);
-        GlStateManager.rotate(rm.playerViewX, 1.0F, 0.0F, 0.0F);
-        GlStateManager.scale(-0.026F, -0.026F, 0.026F);
-        GlStateManager.disableDepth();
-        GlStateManager.disableLighting();
-        RenderHelper.disableStandardItemLighting();
+        GL11.glPushMatrix();
+        GL11.glTranslated(dx, dy, dz);
+        GL11.glRotatef(-rm.playerViewY, 0.0F, 1.0F, 0.0F);
+        GL11.glRotatef(rm.playerViewX, 1.0F, 0.0F, 0.0F);
+        GL11.glScalef(-0.025F, -0.025F, 0.025F);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        int width = mc.fontRenderer.getStringWidth(line);
+        mc.fontRenderer.drawStringWithShadow(line, -width / 2, 0, 0xFFFFFF);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_LIGHTING);
+        GL11.glPopMatrix();
+    }
 
-        int width = mc.fontRendererObj.getStringWidth(line);
-        mc.fontRendererObj.drawStringWithShadow(line, -width / 2, (int) (entity.height * 2.0F), 0xFFFFFF);
-
-        GlStateManager.enableDepth();
-        GlStateManager.enableLighting();
-        RenderHelper.enableStandardItemLighting();
-        GlStateManager.popMatrix();
+    /**  belowname objective1.8.9  Scoreboard.getObjectiveInDisplaySlot(2) */
+    private static boolean hasBelowName() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return false;
     }
 }
