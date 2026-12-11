@@ -11,13 +11,10 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * 带 TTL 的查询缓存 + 后台请求池。渲染线程只允许调 {@link #peek(String)}，永不阻塞。
- */
+/** TTL query cache and background request pool. */
 public final class StatsCache {
 
     public interface Callback {
-        /** 一定在平台主线程回调。 */
         void onResult(String name, ApiResult result);
     }
 
@@ -66,13 +63,11 @@ public final class StatsCache {
                 new ThreadPoolExecutor.DiscardOldestPolicy());
     }
 
-    /** 只读，渲染线程安全。 */
     public ApiResult peek(String name) {
         Entry e = map.get(key(name));
         return e == null ? null : e.result;
     }
 
-    /** 只读，渲染线程安全。 */
     public PlayerStats peekStats(String name) {
         ApiResult r = peek(name);
         return r == null ? null : r.stats;
@@ -107,7 +102,8 @@ public final class StatsCache {
             }
             requestId = requestIds.incrementAndGet();
             requestGeneration = generation;
-            map.put(k, new Entry(again == null ? null : again.result, again == null ? 0L : again.at, true, requestId));
+            map.put(k, new Entry(again == null ? null : again.result,
+                    again == null ? 0L : again.at, true, requestId));
         }
 
         try {
@@ -148,7 +144,6 @@ public final class StatsCache {
         return map.size();
     }
 
-    /** 真正打到接口的次数（排除命中缓存）。测试用。 */
     public int requestCount() {
         return requests.get();
     }
@@ -174,8 +169,10 @@ public final class StatsCache {
         if (r == null) {
             return 15_000L;
         }
-        // 查到过就一直留着：同一个玩家的战绩一次就够，内存里放着比反复打接口划算得多
-        if (r.isOk() || r.isNoData()) {
+        if (r.isNoData()) {
+            return 10_000L;
+        }
+        if (r.isOk()) {
             return Long.MAX_VALUE / 4;
         }
         if (r.isTransient()) {

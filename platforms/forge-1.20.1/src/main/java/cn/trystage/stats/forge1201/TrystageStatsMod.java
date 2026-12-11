@@ -37,6 +37,7 @@ public final class TrystageStatsMod {
             MinecraftForge.EVENT_BUS.register(new StatsCommands());
             MinecraftForge.EVENT_BUS.register(new WhoTracker());
             MinecraftForge.EVENT_BUS.register(new ChatKeyCapture());
+            OverlayKeybind.register();
             LOG.info("trystagestats 客户端已加载，命令：/overlay、/moveui、/tvs key <key>、/tvs status");
         }
     }

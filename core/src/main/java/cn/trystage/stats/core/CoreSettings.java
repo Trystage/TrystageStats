@@ -17,10 +17,7 @@ public final class CoreSettings {
     public boolean levelHead = true;
     public String levelHeadMode = "bedwars_level";
     public boolean overlay = true;
-    /**
-     * Overlay 面板类型，合法值见 OverlayLayout.TYPES（多指标行）：
-     * stats/bedwars_fkdr/bedwars_wins/bedwars_games/duels_kd/practice_kills/bilibili。
-     */
+    /** Overlay type: bedwars, duels, or practice. */
     public String overlayType = "bedwars";
     public boolean showOwnTag = false;
 

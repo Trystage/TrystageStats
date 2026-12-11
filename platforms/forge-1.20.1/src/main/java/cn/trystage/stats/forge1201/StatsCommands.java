@@ -105,13 +105,18 @@ final class StatsCommands {
     }
 
     private int toggleOverlay(CommandSourceStack source) {
+        boolean on = toggleOverlay();
+        reply(source, on ? "§a战绩面板：开" : "§7战绩面板：关");
+        return 1;
+    }
+
+    static boolean toggleOverlay() {
         CoreSettings s = ClientRuntime.SETTINGS;
         boolean on = !s.overlay;
         StatsConfig.setOverlay(on);
         StatsConfig.save();
         s.overlay = on;
-        reply(source, on ? "§a战绩面板：开" : "§7战绩面板：关");
-        return 1;
+        return on;
     }
 
     private int showPosition(CommandSourceStack source) {
