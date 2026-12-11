@@ -29,3 +29,6 @@ logs/
 hs_err_pid*
 replay_pid*
 *.hprof
+# 测试代码：留在本地，不纳入版本库
+**/src/test/
+
