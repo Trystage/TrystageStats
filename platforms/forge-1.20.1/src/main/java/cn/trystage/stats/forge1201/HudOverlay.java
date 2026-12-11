@@ -75,7 +75,9 @@ final class HudOverlay {
         if (names.isEmpty()) {
             return;
         }
-        List<OverlayLayout.Row> rows = OverlayLayout.build(names, ClientRuntime.CACHE, s.hudMaxRows, s.overlayType);
+        // 配置里可能是旧类型 id、大小写、空串：先收敛成合法 id，再决定画哪几栏
+        String type = OverlayLayout.normalize(s.overlayType);
+        List<OverlayLayout.Row> rows = OverlayLayout.build(names, ClientRuntime.CACHE, s.hudMaxRows, type);
         if (rows.isEmpty()) {
             return;
         }
@@ -84,7 +86,7 @@ final class HudOverlay {
         boolean noKey = s.apiKey == null || s.apiKey.trim().isEmpty();
         String header = noKey
                 ? "§c未设置 key §7— 输入 §f/tvs key <key>"
-                : OverlayLayout.header(s.overlayType, knownCount(rows), rows.size());
+                : OverlayLayout.header(type, knownCount(rows), rows.size());
         int width = font.width(header);
         for (OverlayLayout.Row row : rows) {
             width = Math.max(width, font.width(row.text));

@@ -26,7 +26,8 @@ tasks.named<Test>("test") {
 val smokeTests = mapOf(
     "runCoreSmoke" to "cn.trystage.stats.core.CoreSmokeTest",
     "runOverlaySmoke" to "cn.trystage.stats.core.ui.OverlaySmokeTest",
-    "runPresenceSmoke" to "cn.trystage.stats.core.ui.PresenceSmokeTest"
+    "runPresenceSmoke" to "cn.trystage.stats.core.ui.PresenceSmokeTest",
+    "runWhoSmoke" to "cn.trystage.stats.core.WhoParserSmokeTest"
 )
 
 val smokeTasks = smokeTests.map { (taskName, mainClassName) ->

@@ -60,7 +60,13 @@ public final class StatsApi {
         }
         Map<String, Object> obj = Json.asObject(root);
         if (!Json.asBool(obj.get("success"), false)) {
-            return ApiResult.of(ApiResult.Status.NO_PLAYER, "success=false");
+            // 上游把鉴权失败也塞进 200 响应里：{"success":false,"cause":"Invalid API Key"}。
+            // 不认 cause 的话所有人都会被画成"无记录"，key 过期了也看不出来。
+            String cause = Json.asString(obj.get("cause"), "");
+            if (cause != null && cause.toLowerCase(java.util.Locale.ROOT).contains("key")) {
+                return ApiResult.of(ApiResult.Status.UNAUTHORIZED, res.code, cause);
+            }
+            return ApiResult.of(ApiResult.Status.NO_PLAYER, cause == null || cause.isEmpty() ? "success=false" : cause);
         }
         Map<String, Object> player = Json.asObject(obj.get("player"));
         if (player.isEmpty()) {

@@ -96,80 +96,77 @@ public final class OverlaySmokeTest {
 
     private static void testRowText() {
         PlayerStats s = stats("Trystage4C01", "", "MVP_PLUS",
-                412, 146, 411, 137, 800, 22);
+                412, 146, 411, 137, 800, 400, 22);
         OverlayLayout.Row row = OverlayLayout.ofStats(s);
         System.out.println("  样例行: " + row.text);
         contains("row prefix", row.text, "§b[MVP§c+§b] §bTrystage4C01");
-        contains("row fk", row.text, "§7FK §e412");
-        contains("row fkdr", row.text, "§e2.82 §7FKDR");
-        contains("row wins", row.text, "§7411 §7W");
-        contains("row wlr", row.text, "§e3.00 §7WLR");
+        contains("row level badge", row.text, "★22");
         contains("row kills", row.text, "§7K 800");
-        contains("row level", row.text, "§7★22");
+        contains("row wins", row.text, "411 §7W");
+        contains("row wlr", row.text, "3.00 §7WLR");
+        contains("row fk", row.text, "§7FK §e412");
+        contains("row fkdr", row.text, "2.82 §7FKDR");
         eq("row tier color", row.tierColor, "§e");
         eq("row sortKey", OverlayLayout.fmt2(row.sortKey), "2.82");
         eq("row known", Boolean.toString(row.known), "true");
 
-        PlayerStats rich = stats("Whale", "", "MVP_PLUS", 4000, 100, 1200, 300, 9000, 500);
+        PlayerStats rich = stats("Whale", "", "MVP_PLUS", 4000, 100, 1200, 300, 9000, 225, 500);
         OverlayLayout.Row r2 = OverlayLayout.ofStats(rich);
         System.out.println("  红色行: " + r2.text);
-        contains("rich fk red", r2.text, "§c4000");
+        contains("rich kills", r2.text, "§7K 9000");
         contains("rich fkdr red", r2.text, "§c40.00");
-        contains("rich wins white", r2.text, "§f1200");
 
         OverlayLayout.Row pending = OverlayLayout.ofPending("Nobody", null);
         contains("pending text", pending.text, "§7Nobody §8| §8查询中");
         eq("pending known", Boolean.toString(pending.known), "false");
         contains("pending 404", OverlayLayout.ofPending("Ghost", ApiResult.of(ApiResult.Status.NOT_FOUND, "x")).text, "无记录");
-        contains("header", OverlayLayout.header(2, 5), "§l世界战绩 §7(2/5 已查)");
+        contains("header", OverlayLayout.header(2, 5), "§l全局 §7(2/5)");
     }
 
     // ---------------- 面板类型 ----------------
 
     private static void testTypes() {
-        PlayerStats s = stats("Trystage4C01", "", "MVP_PLUS", 412, 146, 411, 137, 800, 22);
+        PlayerStats s = stats("Trystage4C01", "", "MVP_PLUS", 412, 146, 411, 137, 800, 400, 22);
+        // 默认 = bedwars（★等级|K|W|WLR|FK|FKDR）；未知 id / 旧 id / null 全部回落默认
+        eq("default type", OverlayLayout.ofStats(s).text, OverlayLayout.ofStats(s, "bedwars").text);
+        eq("unknown type falls back", OverlayLayout.ofStats(s, "nope").text, OverlayLayout.ofStats(s, "bedwars").text);
+        eq("legacy id falls back", OverlayLayout.normalize("bedwars_wins"), "bedwars");
+        eq("legacy stats id falls back", OverlayLayout.normalize("stats"), "bedwars");
+        eq("null normalizes", OverlayLayout.normalize(null), "bedwars");
 
-        // 默认类型仍是全量行；未知类型回落全量行
-        eq("stats type = default", OverlayLayout.ofStats(s, "stats").text, OverlayLayout.ofStats(s).text);
-        eq("unknown type falls back", OverlayLayout.ofStats(s, "no_such").text, OverlayLayout.ofStats(s).text);
+        // duels：ELO|K|D|KD|WLR（5/2 = 2.50，60 胜 40 负 = 1.50）
+        OverlayLayout.Row du = OverlayLayout.ofStats(s, "duels");
+        System.out.println("  Duels 行: " + du.text);
+        contains("duels elo", du.text, "§7ELO §f1234");
+        contains("duels kills", du.text, "§7K §f5");
+        contains("duels deaths", du.text, "§7D §f2");
+        contains("duels kd value", du.text, StatPalette.bucket(2.5) + "2.50 §7KD");
+        contains("duels wlr", du.text, StatPalette.colorForWlr(1.5) + "1.50 §7WLR");
+        eq("duels sortKey", OverlayLayout.fmt2(du.sortKey), "2.50");
 
-        OverlayLayout.Row fkdr = OverlayLayout.ofStats(s, "bedwars_fkdr");
-        System.out.println("  FKDR 行: " + fkdr.text);
-        contains("fkdr level", fkdr.text, "§7★22");
-        contains("fkdr fk", fkdr.text, "§7FK §e412");
-        contains("fkdr value", fkdr.text, "§e2.82 §7FKDR");
-        eq("fkdr drops WLR", Boolean.toString(fkdr.text.contains("WLR")), "false");
-        eq("fkdr drops K", Boolean.toString(fkdr.text.contains("§7K ")), "false");
+        // practice：K|D|KD（11/4 = 2.75）
+        OverlayLayout.Row pr = OverlayLayout.ofStats(s, "practice");
+        System.out.println("  Practice 行: " + pr.text);
+        contains("practice kills", pr.text, "§7K §f11");
+        contains("practice deaths", pr.text, "§7D §f4");
+        contains("practice kd value", pr.text, StatPalette.bucket(2.75) + "2.75 §7KD");
+        eq("practice sortKey", OverlayLayout.fmt2(pr.sortKey), "2.75");
+        eq("practice no elo", Boolean.toString(pr.text.contains("ELO")), "false");
 
-        OverlayLayout.Row kd = OverlayLayout.ofStats(s, "duels_kd");
-        System.out.println("  KD 行: " + kd.text);
-        contains("kd elo", kd.text, "§7ELO §f1234");
-        contains("kd kills", kd.text, "§7K §f5");
-        contains("kd deaths", kd.text, "§7D §f2");
-        contains("kd value", kd.text, "§e2.50 §7KD");
-        eq("kd tier color", kd.tierColor, "§e");
-        eq("kd sortKey", OverlayLayout.fmt2(kd.sortKey), "2.50");
-
-        OverlayLayout.Row bili = OverlayLayout.ofStats(s, "bilibili");
-        System.out.println("  Bili 行: " + bili.text);
-        contains("bili link", bili.text, "§ftrystage_awa");
-        eq("bili tier color", bili.tierColor, "§d");
-        eq("bili sortKey", OverlayLayout.fmt2(bili.sortKey), "1.00");
-
-        eq("header stats", OverlayLayout.header("stats", 2, 5), "§l世界战绩 §7(2/5 已查)");
-        eq("header fkdr", OverlayLayout.header("bedwars_fkdr", 1, 1), "§l起床 FKDR §7(1/1 已查)");
-        eq("header duels", OverlayLayout.header("duels_kd", 1, 2), "§lDuels KD §7(1/2 已查)");
-        eq("header bili", OverlayLayout.header("bilibili", 0, 1), "§lBilibili §7(0/1 已查)");
-        eq("types size", Integer.toString(OverlayLayout.TYPES.size()), "7");
+        eq("header default", OverlayLayout.header(2, 5), "§l全局 §7(2/5)");
+        eq("header bedwars", OverlayLayout.header("bedwars", 2, 5), "§l全局 §7(2/5)");
+        eq("header duels", OverlayLayout.header("duels", 1, 1), "§lDuels §7(1/1)");
+        eq("header practice", OverlayLayout.header("practice", 0, 1), "§l练习 §7(0/1)");
+        eq("types size", Integer.toString(OverlayLayout.TYPES.size()), "3");
     }
 
     // ---------------- 排序 + 未知 ----------------
 
     private static void testSortAndUnknown() throws Exception {
         final Map<String, String> bodies = new java.util.HashMap<String, String>();
-        bodies.put("alpha", playerJson("Alpha", "", "MVP_PLUS", 500, 100, 300, 100, 900, 30));
-        bodies.put("bravo", playerJson("Bravo", "", "VIP", 120, 120, 60, 200, 300, 12));
-        bodies.put("charlie", playerJson("Charlie", "", "", 9000, 100, 2000, 100, 20000, 400));
+        bodies.put("alpha", playerJson("Alpha", "", "MVP_PLUS", 500, 100, 300, 100, 900, 180, 30));
+        bodies.put("bravo", playerJson("Bravo", "", "VIP", 120, 120, 60, 200, 300, 300, 12));
+        bodies.put("charlie", playerJson("Charlie", "", "", 9000, 100, 2000, 100, 20000, 400, 400));
 
         HttpTransport fake = new HttpTransport() {
             @Override
@@ -231,9 +228,9 @@ public final class OverlaySmokeTest {
         }
         eq("order size", Integer.toString(order.size()), "4");
         eq("order = charlie,alpha,bravo,ghost", order.toString(), "[Charlie, Alpha, Bravo, ghost]");
-        eq("charlie fkdr red", rows.get(0).tierColor, "§c");
-        eq("alpha blue (fkdr 5.0)", rows.get(1).tierColor, "§9");
-        eq("bravo white (fkdr 1.0)", rows.get(2).tierColor, "§f");
+        eq("charlie kd red", rows.get(0).tierColor, "§c");
+        eq("alpha blue (kd 5.0)", rows.get(1).tierColor, "§9");
+        eq("bravo white (kd 1.0)", rows.get(2).tierColor, "§f");
         eq("ghost unknown", Boolean.toString(rows.get(3).known), "false");
         // 名字大小写以接口返回为准，但未知玩家保留传入名
         eq("ghost keeps input name", rows.get(3).name, "ghost");
@@ -242,8 +239,8 @@ public final class OverlaySmokeTest {
     }
 
     private static void testMaxRows() {
-        PlayerStats a = stats("A", "", "", 400, 100, 100, 100, 400, 10);
-        PlayerStats b = stats("B", "", "", 10, 100, 10, 100, 10, 1);
+        PlayerStats a = stats("A", "", "", 400, 100, 100, 100, 400, 400, 10);
+        PlayerStats b = stats("B", "", "", 10, 100, 10, 100, 10, 100, 1);
         StatsCache cache = null;
         List<OverlayLayout.Row> rows = new ArrayList<OverlayLayout.Row>();
         rows.add(OverlayLayout.ofStats(a));
@@ -268,15 +265,17 @@ public final class OverlaySmokeTest {
 
     @SuppressWarnings("unchecked")
     private static PlayerStats stats(String name, String rank, String pkg,
-                                     int fk, int fd, int wins, int losses, int kills, int lvl) {
+                                     int fk, int fd, int wins, int losses,
+                                     int kills, int deaths, int lvl) {
         Map<String, Object> obj = (Map<String, Object>) Json.parse(
-                playerJson(name, rank, pkg, fk, fd, wins, losses, kills, lvl));
+                playerJson(name, rank, pkg, fk, fd, wins, losses, kills, deaths, lvl));
         Map<String, Object> player = Json.asObject(obj.get("player"));
         return PlayerStats.fromPlayerObject(player, null);
     }
 
     private static String playerJson(String name, String rank, String pkg,
-                                     int fk, int fd, int wins, int losses, int kills, int lvl) {
+                                     int fk, int fd, int wins, int losses,
+                                     int kills, int deaths, int lvl) {
         return "{\"success\":true,\"player\":{"
                 + "\"uuid\":\"00000000-0000-0000-0000-00000000" + String.format("%04d", Math.abs(name.hashCode()) % 10000) + "\","
                 + "\"name\":\"" + name + "\","
@@ -292,7 +291,7 @@ public final class OverlaySmokeTest {
                 + "\"wins_bedwars\":" + wins + ","
                 + "\"losses_bedwars\":" + losses + ","
                 + "\"kills_bedwars\":" + kills + ","
-                + "\"deaths_bedwars\":" + (kills / 2) + ","
+                + "\"deaths_bedwars\":" + deaths + ","
                 + "\"games_played_bedwars\":" + (wins + losses) + ","
                 + "\"beds_broken_bedwars\":" + (wins / 2) + ","
                 + "\"first_play_time_bedwars\":1700000000000,"

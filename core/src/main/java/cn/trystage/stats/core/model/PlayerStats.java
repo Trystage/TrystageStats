@@ -2,6 +2,7 @@ package cn.trystage.stats.core.model;
 
 import cn.trystage.stats.core.json.Json;
 import cn.trystage.stats.core.ui.RankFormatter;
+import cn.trystage.stats.core.ui.StatPalette;
 
 import java.util.Collections;
 import java.util.Map;
@@ -172,7 +173,7 @@ public final class PlayerStats {
         if (!prefix.isEmpty()) {
             sb.append(prefix).append(' ');
         }
-        sb.append("§b★").append(bedwarsLevel);
+        sb.append(StatPalette.colorForLevel(bedwarsLevel)).append("[").append(bedwarsLevel).append("✩]");
         sb.append(" §7| §a").append(fmt2(finalKd())).append(" §7FKDR");
         if (bwGames > 0) {
             sb.append(" §7| §e").append(Math.round(winRate() * 100.0D)).append("%");

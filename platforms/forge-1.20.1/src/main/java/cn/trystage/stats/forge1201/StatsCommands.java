@@ -3,6 +3,7 @@ package cn.trystage.stats.forge1201;
 import cn.trystage.stats.core.ApiResult;
 import cn.trystage.stats.core.CoreSettings;
 import cn.trystage.stats.core.StatsCache;
+import cn.trystage.stats.core.ui.OverlayLayout;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -38,20 +39,12 @@ final class StatsCommands {
                                         DoubleArgumentType.getDouble(ctx, "value")))))
                 .then(Commands.literal("type")
                         .executes(ctx -> showType(ctx.getSource()))
-                        .then(Commands.literal("stats")
-                                .executes(ctx -> setType(ctx.getSource(), "stats")))
-                        .then(Commands.literal("bedwars_fkdr")
-                                .executes(ctx -> setType(ctx.getSource(), "bedwars_fkdr")))
-                        .then(Commands.literal("duels_kd")
-                                .executes(ctx -> setType(ctx.getSource(), "duels_kd")))
-                        .then(Commands.literal("bilibili")
-                                .executes(ctx -> setType(ctx.getSource(), "bilibili")))
-                        .then(Commands.literal("bedwars_wins")
-                                .executes(ctx -> setType(ctx.getSource(), "bedwars_wins")))
-                        .then(Commands.literal("bedwars_games")
-                                .executes(ctx -> setType(ctx.getSource(), "bedwars_games")))
-                        .then(Commands.literal("practice_kills")
-                                .executes(ctx -> setType(ctx.getSource(), "practice_kills")))));
+                        .then(Commands.literal("bedwars")
+                                .executes(ctx -> setType(ctx.getSource(), "bedwars")))
+                        .then(Commands.literal("duels")
+                                .executes(ctx -> setType(ctx.getSource(), "duels")))
+                        .then(Commands.literal("practice")
+                                .executes(ctx -> setType(ctx.getSource(), "practice")))));
         dispatcher.register(Commands.literal("moveui")
                 .executes(ctx -> showPosition(ctx.getSource()))
                 .then(Commands.literal("center").executes(ctx -> moveTo(ctx.getSource(), DEFAULT_X, DEFAULT_Y)))
@@ -158,15 +151,17 @@ final class StatsCommands {
     private int showType(CommandSourceStack source) {
         CoreSettings s = ClientRuntime.SETTINGS;
         reply(source, "§7面板类型：§f" + s.overlayType);
-        reply(source, "§7可选：§fstats§7(全量) §fbedwars_fkdr §fbedwars_wins §fbedwars_games");
-        reply(source, "§7另有：§fduels_kd §fpractice_kills §fbilibili§7；切换用 §f/overlay type <类型>");
+        reply(source, "§7可选：§fbedwars§7/§fduels§7/§fpractice");
+        reply(source, "§7切换用 §f/overlay type <类型>");
         return 1;
     }
 
     private int setType(CommandSourceStack source, String type) {
         StatsConfig.setOverlayType(type);
         StatsConfig.save();
-        reply(source, "§a面板类型已切换为 §f" + ClientRuntime.SETTINGS.overlayType);
+        String now = ClientRuntime.SETTINGS.overlayType;
+        reply(source, "§a面板类型已切换为 §f" + now + " §7→ 表头将显示 §f"
+                + OverlayLayout.header(now, 0, 0));
         return 1;
     }
 

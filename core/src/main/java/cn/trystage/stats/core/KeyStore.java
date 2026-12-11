@@ -24,6 +24,13 @@ public final class KeyStore {
 
     private static final Pattern UUID = Pattern.compile(
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    /**
+     * key 的合法形态：老式 UUID，或 {@code try-}/{@code key-}/{@code api-} 前缀的长 token
+     * （服务端现在发的是 {@code try-xxxx} 这种，不是 UUID）。
+     */
+    private static final Pattern TOKEN = Pattern.compile(
+            "(?i)(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                    + "|(?:try|key|api)[-_][A-Za-z0-9]{16,})");
     private static final Pattern HINT = Pattern.compile(
             "(?i)(api[ _-]?key|apikey|\\bkey\\b|密钥|令牌)");
     private static final Pattern PLACEHOLDER = Pattern.compile("(?i)^(?:key|<key>|\\{key}|\\[key])$");
@@ -76,7 +83,7 @@ public final class KeyStore {
 
     public void set(String newKey, boolean save) {
         String k = normalize(newKey);
-        if (!k.isEmpty() && !UUID.matcher(k).matches()) {
+        if (!k.isEmpty() && !isKeyShape(k)) {
             return;
         }
         this.key = k;
@@ -90,29 +97,43 @@ public final class KeyStore {
         return lastCaptureAt;
     }
 
+    /** 这段文本本身是不是一个完整 key（洗过之后整串匹配）。 */
+    public static boolean isKeyShape(String s) {
+        return s != null && !s.isEmpty() && TOKEN.matcher(s.trim()).matches();
+    }
+
     /**
-     * 喂一条聊天原文。命中 key 就写入并返回 true。
-     *
-     * <p>识别规则：去掉颜色码后，行内含 key 关键词 <b>且</b> 含 UUID 形态字符串，取最后一个 UUID。
-     * 这样既能吃 {@code [API] new key: xxxx-...}，也能吃 {@code 你的 API Key 是 xxxx-...}。
+     * 从任意文本里抠 key：行内有"密钥/key/api key"关键词时取最后一个 token；
+     * 整行本身就是一串 key（点击复制 payload 常见）时直接返回它。
      */
-    public boolean acceptChatLine(String plainLine) {
-        if (plainLine == null || plainLine.isEmpty()) {
-            return false;
+    public static String extractKey(String text) {
+        if (text == null || text.isEmpty()) {
+            return null;
         }
-        String line = COLOR.matcher(plainLine).replaceAll("");
+        String line = COLOR.matcher(text).replaceAll("");
+        String trimmed = line.trim();
+        if (isKeyShape(trimmed)) {
+            return normalize(trimmed);
+        }
         if (!HINT.matcher(line).find()) {
-            return false;
+            return null;
         }
-        Matcher m = UUID.matcher(line);
+        Matcher m = TOKEN.matcher(line);
         String found = null;
         while (m.find()) {
             found = m.group();
         }
-        if (found == null || !UUID.matcher(found).matches()) {
-            return false;
-        }
-        if (found.equalsIgnoreCase(key)) {
+        return found == null ? null : normalize(found);
+    }
+
+    /**
+     * 喂一条聊天原文。命中 key 就写入并返回 true。
+     *
+     * <p>识别规则：行内带 key 关键词 <b>且</b> 带合法 token（UUID 或 {@code try-} 前缀），取最后一个。
+     */
+    public boolean acceptChatLine(String plainLine) {
+        String found = extractKey(plainLine);
+        if (found == null || found.isEmpty() || found.equalsIgnoreCase(key)) {
             return false;
         }
         set(found, true);

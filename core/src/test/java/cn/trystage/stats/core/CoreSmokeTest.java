@@ -41,6 +41,7 @@ public final class CoreSmokeTest {
             + "\"economy\":{\"arcade\":35489},\"language\":\"zh_CN\"}}";
 
     private static final String NO_PLAYER_BODY = "{\"success\":false,\"player\":null}";
+    private static final String BAD_KEY_BODY = "{\"success\":false,\"cause\":\"Invalid API Key\"}";
     private static final String BAD_JSON_BODY = "<html>not json</html>";
 
     public static void main(String[] args) throws Exception {
@@ -54,6 +55,8 @@ public final class CoreSmokeTest {
                 String body;
                 if ("noplayer".equals(m)) {
                     body = NO_PLAYER_BODY;
+                } else if ("badkey".equals(m)) {
+                    body = BAD_KEY_BODY;
                 } else if ("forbidden".equals(m)) {
                     code = 403;
                     body = "";
@@ -129,6 +132,10 @@ public final class CoreSmokeTest {
         // ---------- 2. 状态映射 ----------
         mode.set("noplayer");
         check("success=false -> NO_PLAYER", api.fetch("Ghost").status == ApiResult.Status.NO_PLAYER, "");
+        mode.set("badkey");
+        ApiResult badKey = api.fetch("X");
+        check("200+cause=Invalid API Key -> UNAUTHORIZED", badKey.status == ApiResult.Status.UNAUTHORIZED, badKey.status + " " + badKey.message);
+        check("bad key 的 message 带上游原因", badKey.message != null && badKey.message.contains("Invalid API Key"), String.valueOf(badKey.message));
         mode.set("forbidden");
         check("403 -> UNAUTHORIZED", api.fetch("X").status == ApiResult.Status.UNAUTHORIZED, "");
         mode.set("notfound");
@@ -165,6 +172,19 @@ public final class CoreSmokeTest {
         check("持久化回调被调用", captured.get() != null, String.valueOf(captured.get()));
         check("重复行不重复写入", !ks.acceptChatLine("API key: 46046f7c-49e9-4071-82c8-243aad3fee88"), "");
         check("无 key 关键词不误抓", !ks.acceptChatLine("<Steve> 我的世界种子是 46046f7c-49e9-4071-82c8-243aad3fee88"), "");
+
+        // 新格式：try- 前缀的长 token（不是 UUID）
+        check("try- 形态被识别", KeyStore.isKeyShape("try-lZvlxyzQzKzkGcuACxc51E0XGUBxi677EFWlmJt5"), "");
+        check("UUID 形态被识别", KeyStore.isKeyShape("46046f7c-49e9-4071-82c8-243aad3fee88"), "");
+        check("普通词不是 key", !KeyStore.isKeyShape("hello-world"), "");
+        KeyStore ks2 = new KeyStore("");
+        check("抓 try- 回显", ks2.acceptChatLine("§7你的 API Key 是 §etry-lZvlxyzQzKzkGcuACxc51E0XGUBxi677EFWlmJt5")
+                && "try-lZvlxyzQzKzkGcuACxc51E0XGUBxi677EFWlmJt5".equals(ks2.get()), ks2.get());
+        check("click payload 直接是 key", "try-lZvlxyzQzKzkGcuACxc51E0XGUBxi677EFWlmJt5".equals(
+                KeyStore.extractKey("try-lZvlxyzQzKzkGcuACxc51E0XGUBxi677EFWlmJt5")), "");
+        KeyStore ks3 = new KeyStore("");
+        ks3.set("try-lZvlxyzQzKzkGcuACxc51E0XGUBxi677EFWlmJt5", false);
+        check("set 接受 try-", ks3.has() && ks3.get().startsWith("try-"), ks3.get());
 
         // ---------- 6. 缓存与并发去重 ----------
         mode.set("ok");

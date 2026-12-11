@@ -26,20 +26,20 @@ import java.util.Set;
 public final class OverlayLayout {
 
     /**
-     * Overlay 面板类型。id 是字符串（配置 overlayType 直接存它），
-     * 之后接外置数据源时在这里加新类型即可，配置文件格式不变。
+     * Overlay 面板类型：按游戏模式整行多指标。
+     *
+     * <p>不是"单个指标"的开关表——{@code /levelhead} 那套单指标 tag 不要照搬过来：
+     * 面板要的是一屏能看全的多个数字，等级头衔那些单值交给头顶。
      */
+    public static final String DEFAULT_TYPE = "bedwars";
+
     public static final Set<String> TYPES;
 
     static {
         Set<String> t = new LinkedHashSet<String>();
-        t.add("stats");         // 全量行：★等级|K|W|WLR|FK|FKDR（默认）
-        t.add("bedwars_fkdr");  // 起床聚焦：★等级|FK|FKDR
-        t.add("bedwars_wins");  // 起床胜场：W|L|WLR
-        t.add("bedwars_games"); // 起床场次：Games|W|L|WR
-        t.add("duels_kd");      // Duels：ELO|K|D|KD
-        t.add("practice_kills");// 练习：K|D|KD
-        t.add("bilibili");      // Bilibili 绑定（socialMedia.links.BILIBILI）
+        t.add("bedwars");   // 起床：★等级|K|W|WLR|FK|FKDR（默认）
+        t.add("duels");     // Duels：ELO|K|D|KD|WLR
+        t.add("practice");  // 练习：K|D|KD
         TYPES = Collections.unmodifiableSet(t);
     }
 
@@ -75,9 +75,14 @@ public final class OverlayLayout {
     private OverlayLayout() {
     }
 
-    /** 生成列表（默认 stats 类型）。 */
+    /** 把任意输入（可能来自旧配置、大小写差异、null）收敛成合法类型 id。 */
+    public static String normalize(String type) {
+        return type == null || !TYPES.contains(type) ? DEFAULT_TYPE : type;
+    }
+
+    /** 生成列表（默认类型）。 */
     public static List<Row> build(Iterable<String> names, StatsCache cache, int maxRows) {
-        return build(names, cache, maxRows, "stats");
+        return build(names, cache, maxRows, DEFAULT_TYPE);
     }
 
     /**
@@ -89,7 +94,7 @@ public final class OverlayLayout {
      * @param type   面板类型，见 {@link #TYPES}；非法值回落 stats
      */
     public static List<Row> build(Iterable<String> names, StatsCache cache, int maxRows, String type) {
-        String t = type == null || !TYPES.contains(type) ? "stats" : type;
+        String t = normalize(type);
         Set<String> seen = new LinkedHashSet<String>();
         for (String n : names) {
             if (n != null && !n.isEmpty()) {
@@ -130,7 +135,7 @@ public final class OverlayLayout {
 
     /** 单个玩家的行：称号+名字 + 战绩片段（默认 stats 类型）。 */
     public static Row ofStats(PlayerStats s) {
-        return ofStats(s, "stats");
+        return ofStats(s, DEFAULT_TYPE);
     }
 
     /** 按类型的单个玩家行：称号+名字 + 对应类型的战绩片段。 */
@@ -140,40 +145,18 @@ public final class OverlayLayout {
         return new Row(s.name, text, tierColor(s, type), sortKey(s, type), true);
     }
 
-    /** 某类型的行内战绩片段（不带名字）。未知类型回落全量行。 */
+    /** 某类型的行内战绩片段（不带名字）。未知类型回落默认（起床整行）。 */
     private static String line(PlayerStats s, String type) {
-        if ("bedwars_fkdr".equals(type)) {
-            double fkdr = s.finalKd();
-            String c = StatPalette.colorForFkdr(fkdr);
-            return StatPalette.colorForLevel(s.bedwarsLevel) + "★" + s.bedwarsLevel
-                    + " §8| §7FK " + c + s.bwFinalKills
-                    + " §8| " + c + fmt2(fkdr) + " §7FKDR";
-        }
-        if ("duels_kd".equals(type)) {
+        if ("duels".equals(type)) {
             double kd = s.duelsKd();
-            String c = StatPalette.bucket(kd);
+            double wlr = duelsWlr(s);
             return "§7ELO §f" + s.duelsElo
                     + " §8| §7K §f" + s.duelsKills
                     + " §8| §7D §f" + s.duelsDeaths
-                    + " §8| " + c + fmt2(kd) + " §7KD";
+                    + " §8| " + StatPalette.bucket(kd) + fmt2(kd) + " §7KD"
+                    + " §8| " + StatPalette.colorForWlr(wlr) + fmt2(wlr) + " §7WLR";
         }
-        if ("bilibili".equals(type)) {
-            return s.biliLink == null || s.biliLink.isEmpty()
-                    ? "§8未绑定"
-                    : "§f" + s.biliLink;
-        }
-        if ("bedwars_wins".equals(type)) {
-            return "§7W §f" + s.bwWins
-                    + " §8| §7L §f" + s.bwLosses
-                    + " §8| " + StatPalette.colorForWlr(wlr(s)) + fmt2(wlr(s)) + " §7WLR";
-        }
-        if ("bedwars_games".equals(type)) {
-            return "§7Games §f" + s.bwGames
-                    + " §8| §7W §f" + s.bwWins
-                    + " §8| §7L §f" + s.bwLosses
-                    + " §8| §e" + Math.round(s.winRate() * 100.0D) + "% §7WR";
-        }
-        if ("practice_kills".equals(type)) {
+        if ("practice".equals(type)) {
             double kd = s.practiceKd();
             return "§7K §f" + s.practiceKills
                     + " §8| §7D §f" + s.practiceDeaths
@@ -187,42 +170,29 @@ public final class OverlayLayout {
         return s.bwLosses > 0 ? (double) s.bwWins / (double) s.bwLosses : (double) s.bwWins;
     }
 
+    /** Duels 胜负比；0 败按总胜场算。 */
+    private static double duelsWlr(PlayerStats s) {
+        return s.duelsLosses > 0 ? (double) s.duelsWins / (double) s.duelsLosses : (double) s.duelsWins;
+    }
+
     /** 行主色（左侧色条），按类型取桶。 */
     private static String tierColor(PlayerStats s, String type) {
-        if ("duels_kd".equals(type)) {
+        if ("duels".equals(type)) {
             return StatPalette.bucket(s.duelsKd());
         }
-        if ("bedwars_wins".equals(type)) {
-            return StatPalette.colorForWlr(wlr(s));
-        }
-        if ("bedwars_games".equals(type)) {
-            return StatPalette.colorForWins(s.bwGames);
-        }
-        if ("practice_kills".equals(type)) {
+        if ("practice".equals(type)) {
             return StatPalette.bucket(s.practiceKd());
-        }
-        if ("bilibili".equals(type)) {
-            return s.biliLink == null || s.biliLink.isEmpty() ? StatPalette.GRAY : "§d";
         }
         return StatPalette.colorForFkdr(s.finalKd());
     }
 
-    /** 排序键，全部降序：stats/fkdr=FKDR，wins=胜场，games=场次，kd 类=KD，bilibili=已绑定在前。 */
+    /** 排序键，全部降序：起床=FKDR，Duels/练习=KD。 */
     private static double sortKey(PlayerStats s, String type) {
-        if ("duels_kd".equals(type)) {
+        if ("duels".equals(type)) {
             return s.duelsKd();
         }
-        if ("bedwars_wins".equals(type)) {
-            return s.bwWins;
-        }
-        if ("bedwars_games".equals(type)) {
-            return s.bwGames;
-        }
-        if ("practice_kills".equals(type)) {
+        if ("practice".equals(type)) {
             return s.practiceKd();
-        }
-        if ("bilibili".equals(type)) {
-            return s.biliLink == null || s.biliLink.isEmpty() ? 0.0D : 1.0D;
         }
         return s.finalKd();
     }
@@ -238,7 +208,8 @@ public final class OverlayLayout {
         // 不会出现 412 个 FK 的号被按"数量 ≥40"判成红的怪事（colorForFk 保留纯粹按数量染色，供别处用）。
 
         StringBuilder sb = new StringBuilder(80);
-        sb.append(StatPalette.colorForLevel(s.bedwarsLevel)).append('★').append(s.bedwarsLevel);
+        sb.append(StatPalette.colorForLevel(s.bedwarsLevel)
+                + "[" + s.bedwarsLevel + "✩] ");
         sb.append(" §8| §7K ").append(s.bwKills);
         sb.append(" §8| ").append(StatPalette.colorForWins(s.bwWins)).append(s.bwWins).append(" §7W");
         sb.append(" §8| ").append(StatPalette.colorForWlr(wlr)).append(fmt2(wlr)).append(" §7WLR");
@@ -278,37 +249,28 @@ public final class OverlayLayout {
         return new Row(name, "§7" + name + " §8| " + tail, StatPalette.GRAY, -1.0D, false);
     }
 
-    /** 表头，例如 {@code §l世界战绩 §7(2/8 已查)}（默认 stats 类型）。 */
+    /** 表头，例如 {@code §l起床战绩 §7(2/8)}（默认类型）。 */
     public static String header(int known, int total) {
-        return header("stats", known, total);
+        return header(DEFAULT_TYPE, known, total);
     }
 
-    /** 按类型的表头；标题随类型变。 */
+    /** 按类型的表头；标题随类型变。只给数字，不给"已查"这类状态话术。 */
     public static String header(String type, int known, int total) {
-        return "§l" + title(type) + " §7(" + known + "/" + total + " 已查)";
+        return "§l" + title(type) + " §7(" + known + "/" + total + ")";
     }
 
     /** 类型的表头标题。 */
     public static String title(String type) {
-        if ("bedwars_fkdr".equals(type)) {
-            return "起床 FKDR";
+        if ("duels".equals(type)) {
+            return "决斗游戏";
         }
-        if ("duels_kd".equals(type)) {
-            return "Duels KD";
+        if ("practice".equals(type)) {
+            return "现代决斗";
         }
-        if ("bedwars_wins".equals(type)) {
-            return "起床 Wins";
+        if ("bedwars".equals(type)) {
+            return "起床战争";
         }
-        if ("bedwars_games".equals(type)) {
-            return "起床 Games";
-        }
-        if ("practice_kills".equals(type)) {
-            return "Practice Kills";
-        }
-        if ("bilibili".equals(type)) {
-            return "Bilibili";
-        }
-        return "世界战绩";
+        return "Unknown";
     }
 
     static String fmt2(double v) {

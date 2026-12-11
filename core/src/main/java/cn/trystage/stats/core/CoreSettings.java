@@ -18,11 +18,10 @@ public final class CoreSettings {
     public String levelHeadMode = "bedwars_level";
     public boolean overlay = true;
     /**
-     * Overlay 面板类型，合法值见 OverlayLayout.TYPES：
-     * stats(全量)/bedwars_fkdr/bedwars_wins/bedwars_games/duels_kd/practice_kills/bilibili。
-     * 字符串 id，之后接外置数据源可扩展新类型。
+     * Overlay 面板类型，合法值见 OverlayLayout.TYPES（多指标行）：
+     * stats/bedwars_fkdr/bedwars_wins/bedwars_games/duels_kd/practice_kills/bilibili。
      */
-    public String overlayType = "stats";
+    public String overlayType = "bedwars";
     public boolean showOwnTag = false;
 
     public int connectTimeoutMs = 1500;

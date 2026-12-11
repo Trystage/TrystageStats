@@ -43,16 +43,17 @@ final class StatsConfig {
                 .define("levelHead", true);
         LEVEL_HEAD_MODE = b.comment("头顶指标：bedwars_level/bedwars_fkdr/bedwars_wins/bedwars_games"
                 + "/duels_kd/duels_wins/practice_kills"
-                + "（duels_wins 上游无 wins 字段，恒为 0，保留只为兼容老配置）")
+                + "（和面板的 overlayType 是两套东西，互不影响；duels_wins 上游无 wins 字段，恒为 0）")
                 .define("levelHeadMode", "bedwars_level", value -> "bedwars_level".equals(value)
                         || "bedwars_fkdr".equals(value) || "bedwars_wins".equals(value)
                         || "bedwars_games".equals(value) || "duels_kd".equals(value)
                         || "duels_wins".equals(value) || "practice_kills".equals(value));
-        OVERLAY_TYPE = b.comment("面板类型：stats(全量)/bedwars_fkdr/bedwars_wins/bedwars_games"
-                + "/duels_kd/practice_kills/bilibili"
-                + "（类型 id 是字符串；core 的 OverlayLayout.TYPES 加了新类型这里自动认，配置文件格式不变）")
+        OVERLAY_TYPE = b.comment("面板类型（多指标行，和 levelHeadMode 的单指标无关）："
+                + "stats=★等级|K|W|WLR|FK|FKDR（默认）/bedwars_fkdr=★等级|FK|FKDR"
+                + "/bedwars_wins=W|L|WLR/bedwars_games=Games|W|L|WR/duels_kd=ELO|K|D|KD"
+                + "/practice_kills=K|D|KD/bilibili=绑定地址")
                 // 同 hudAnchor：键缺失时 FG 会把 null 传给校验器，必须先判 null 再 contains
-                .define("overlayType", "stats", value -> value != null
+                .define("overlayType", OverlayLayout.DEFAULT_TYPE, value -> value != null
                         && OverlayLayout.TYPES.contains(value));
         SHOW_OWN_TAG = b.comment("头顶/面板里是否显示自己")
                 .define("showOwnTag", false);
@@ -156,7 +157,7 @@ final class StatsConfig {
         s.levelHead = LEVEL_HEAD.get();
         s.levelHeadMode = LEVEL_HEAD_MODE.get();
         String type = OVERLAY_TYPE.get();
-        s.overlayType = type != null && OverlayLayout.TYPES.contains(type) ? type : "stats";
+        s.overlayType = type != null && OverlayLayout.TYPES.contains(type) ? type : OverlayLayout.DEFAULT_TYPE;
         s.showOwnTag = SHOW_OWN_TAG.get();
         s.hudX = HUD_X.get();
         s.hudY = HUD_Y.get();

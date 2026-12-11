@@ -31,8 +31,17 @@ final class WhoTracker {
     /** 发出 {@code /who} 后多久内到达的回显算自己的结果（用来认单名回显）。 */
     private static final long ECHO_WINDOW_MS = 3000L;
 
+    /** 等回显时最多容忍几条不像名单的系统消息。 */
+    private static final int WHO_BUDGET = 3;
+
     /** 最近一次解析到的名字，渲染线程只读。 */
     private static volatile List<String> names = Collections.emptyList();
+
+    /** 刚发过 {@code /who}，在等回显：窗口内第一条"像名单"的系统消息就吃，吃完关掉。 */
+    private volatile boolean waitingWho;
+
+    /** 等回显时最多容忍几条不像名单的系统消息（"未知命令"、插件提示这类）。 */
+    private int waitingBudget;
 
     private long askedAt;
 
@@ -50,6 +59,7 @@ final class WhoTracker {
     @SubscribeEvent
     public void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         names = Collections.emptyList();
+        waitingWho = false;
     }
 
     /** 玩家自己敲 {@code /who}：开一个回显窗口，让单名结果也能被认出来。 */
@@ -58,6 +68,8 @@ final class WhoTracker {
         String msg = event.getMessage().trim();
         if (msg.equalsIgnoreCase("/who")) {
             askedAt = System.currentTimeMillis();
+            waitingWho = true;
+            waitingBudget = WHO_BUDGET;
         }
     }
 
@@ -77,11 +89,22 @@ final class WhoTracker {
             return;
         }
 
-        boolean echo = System.currentTimeMillis() - askedAt <= ECHO_WINDOW_MS;
-        List<String> parsed = WhoParser.parse(line, echo);
+        // 是不是我们刚发的那条 /who 的回显：窗口内只吃第一条解析得出来的系统消息，
+        // 中间夹杂别的系统提示（"未知命令"、"已为你执行"）不影响，继续等名单；
+        // 但预算内连着几条都不像名单，就认为这次 /who 没回显，关掉等待。
+        boolean waiting = waitingWho;
+        if (waiting && System.currentTimeMillis() - askedAt > ECHO_WINDOW_MS) {
+            waitingWho = false;
+            waiting = false;
+        }
+        List<String> parsed = WhoParser.parse(line, waiting);
         if (parsed.isEmpty()) {
+            if (waiting && --waitingBudget <= 0) {
+                waitingWho = false;
+            }
             return;
         }
+        waitingWho = false;
         names = parsed;
         for (String name : parsed) {
             ClientRuntime.CACHE.request(name);
@@ -111,6 +134,8 @@ final class WhoTracker {
             return;
         }
         askedAt = System.currentTimeMillis();
+        waitingWho = true;
+        waitingBudget = WHO_BUDGET;
         mc.getConnection().sendCommand("who");
     }
 
