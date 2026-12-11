@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "trystagestats",
+    "name": "TrystageStats",
+    "description": "Trystage stats: HUD overview, line above head, chat key capture.",
+    "version": "${version}",
+    "mcversion": "${mc_version}",
+    "authorList": ["Trystage"],
+    "url": "https://api.trystage.cn"
+  }
+]

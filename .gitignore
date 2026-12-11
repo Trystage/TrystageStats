@@ -1,0 +1,31 @@
+# 用户提供的本地数据 / 不上传的临时文件
+nya/
+
+# 构建产物
+build/
+out/
+run/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Gradle
+.gradle/
+gradle-app.setting
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# 日志与崩溃转储
+logs/
+*.log
+hs_err_pid*
+replay_pid*
+*.hprof

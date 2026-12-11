@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "trystagestats",
+  "version": "${version}",
+  "name": "TrystageStats",
+  "description": "Trystage 战绩查询：HUD 总览、头顶战绩行、聊天自动抓 key。",
+  "authors": ["Trystage"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["cn.trystage.stats.fabric1211.TrystageStatsFabric"]
+  },
+  "mixins": ["trystagestats.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${mc_version}",
+    "java": ">=21"
+  }
+}

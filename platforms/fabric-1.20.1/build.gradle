@@ -1,0 +1,49 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+
+// 每个平台模块自带版本号，根 gradle.properties 只有 mod_version
+ext {
+    mc_version = '1.20.1'
+    yarn_mappings = '1.20.1+build.10'
+    loader_version = '0.20.1'
+    fabric_api_version = '0.92.13+1.20.1'
+}
+
+version = "${mod_version}-${mc_version}"
+group = 'cn.trystage.stats'
+
+base {
+    archivesName = "trystage-stats-${mc_version}"
+}
+
+// Loom 用当前 JDK（21）跑 Gradle，字节码按 17 出，和 Forge 模块保持一致
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc_version}"
+    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+// core 是纯 Java，没有平台依赖：源码直接编进 jar，Fabric 侧不需要 JiJ
+sourceSets.main.java.srcDir rootProject.file('core/src/main/java')
+
+processResources {
+    def props = [
+            version          : "${mod_version}-${mc_version}",
+            mod_version      : mod_version,
+            mc_version       : mc_version,
+            loader_version   : loader_version,
+            fabric_api_version: fabric_api_version
+    ]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('fabric.mod.json') {
+        expand props
+    }
+}

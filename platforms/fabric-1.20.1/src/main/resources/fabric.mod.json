@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "trystagestats",
+  "version": "${version}",
+  "name": "TrystageStats",
+  "description": "Hypixel 风格起床战绩：世界面板 + 头顶战绩行，数据来自自建统计接口。",
+  "authors": ["Trystage"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["cn.trystage.stats.fabric1201.TrystageStatsFabric"]
+  },
+  "mixins": ["trystagestats.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${mc_version}",
+    "fabric-api": "*",
+    "java": ">=17"
+  }
+}

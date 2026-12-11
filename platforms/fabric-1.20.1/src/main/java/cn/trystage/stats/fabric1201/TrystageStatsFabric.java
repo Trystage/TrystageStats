@@ -1,0 +1,26 @@
+package cn.trystage.stats.fabric1201;
+
+import net.fabricmc.api.ClientModInitializer;
+
+/**
+ * Fabric 入口（1.20.1）。
+ *
+ * <p>Fabric 没有 Forge 那种配置 DSL，也没有静态事件总线：配置从
+ * {@code config/trystagestats.properties} 读，事件走 {@code fabric-api} 的回调注册。
+ * 业务逻辑一行没改，改动都在这几个"接线"类里。
+ */
+public final class TrystageStatsFabric implements ClientModInitializer {
+
+    @Override
+    public void onInitializeClient() {
+        FabricConfig.load();
+        HudOverlay.register();
+        OnlinePlayers.register();
+        ChatCapture.register();
+        TrystageStatsFabric.LOG("trystagestats initialized");
+    }
+
+    static void LOG(String msg) {
+        System.out.println("[trystagestats] " + msg);
+    }
+}

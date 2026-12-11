@@ -1,0 +1,57 @@
+plugins {
+    id 'fabric-loom' version '1.20.1'
+    id 'java'
+}
+
+// 1.21.11 的 Fabric 模块：不依赖 fabric-api，事件全部用 Mixin 挂原版方法，
+// 这样 fabric-api 的 API 重构不会打断构建；映射用 Mojang 官方名，与 forge-1.21.11 源码几乎逐行对应。
+ext {
+    mc_version = '26.3'
+    loader_version = '0.20.1'
+    mod_version = project.findProperty('mod_version') ?: '0.1.0'
+}
+
+version = "${mod_version}-${mc_version}"
+group = 'cn.trystage.stats'
+
+base {
+    archivesName = "trystage-stats-${mc_version}"
+}
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir file('../../core/src/main/java')
+        }
+    }
+}
+
+processResources {
+    filteringCharset = 'UTF-8'
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') {
+        expand version: version, loader_version: loader_version, mc_version: mc_version
+    }
+}
+
+jar {
+    from(file('../../LICENSE')) {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}

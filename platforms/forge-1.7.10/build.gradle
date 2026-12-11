@@ -1,0 +1,47 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo1.maven.org/maven2/' }
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:1.2-SNAPSHOT'
+    }
+}
+
+apply plugin: 'forge'
+apply plugin: 'java'
+
+ext {
+    mc_version = '1.7.10'
+    forge_version = '1.7.10-10.13.4.1614-1.7.10'
+    mod_version = project.findProperty('mod_version') ?: '1.0.0'
+}
+
+version = "${mod_version}-${mc_version}"
+group = 'cn.trystage.stats'
+
+minecraft {
+    version = "1.7.10-10.13.4.1614"
+    runDir = 'run'
+}
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+sourceSets {
+    main {
+        java {
+            srcDir rootProject.file('core/src/main/java')
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('mcmod.info') {
+        expand version: version, mc_version: mc_version
+    }
+}
+
+// 注意：FG 1.2 只能在 Gradle 4.10.3 + JDK 8 下运行（老 mapping 生成器），
+// 构建命令见 docs/BUILD.md，本模块不参与根工程的 8.12 构建。

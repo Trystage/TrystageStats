@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[${loader_version},)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "trystagestats"
+version = "${mod_version}"
+displayName = "Trystage Stats"
+description = '''
+TryStage 战绩查询：TAB 列表里的玩家自动查 FK / FKDR / W / WLR / K / 星级，
+以 HUD 面板和头顶战绩行的形式显示。core 是纯 Java，可直接复用到其它加载器。
+'''
+
+[[dependencies.trystagestats]]
+modId = "forge"
+mandatory = true
+versionRange = "[${forge_version},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.trystagestats]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${mc_version},)"
+ordering = "NONE"
+side = "CLIENT"

@@ -1,0 +1,79 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+// 每个平台模块自己带版本号：根 gradle.properties 里放共享的只有 mod_version
+ext {
+    mc_version = '1.20.1'
+    forge_version = '47.4.10'
+    loader_version = '47'          // mods.toml 的 loaderVersion 下限
+    mapping_channel = 'official'
+}
+
+base {
+    archivesName = "trystage-stats-${mc_version}"
+}
+
+// 不用 toolchain：ForgeGradle 的 HackyJavaCompile 会为 toolchain 触发自动下载 JDK，
+// 没配 toolchain 仓库就直接失败。直接拿构建 JVM（JDK 21）编、release 17 出字节码即可。
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: mc_version
+    copyIdeResources = true
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            // dev 客户端默认叫 Player###，固定成测试号，进服才和档案里的离线 UUID 对上
+            args '--username', 'Trystageawa'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                trystagestats {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+// core 是纯 Java 逻辑，没有平台依赖，直接把源码编进每个平台的 jar：
+// 老版本 ForgeGradle 没有 jarJar/运行时依赖机制，出模组也只能出 fat jar，
+// 与其给 8 个模块各配一套打包插件，不如统一用 srcDir。
+sourceSets.main.java.srcDir rootProject.file('core/src/main/java')
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${mc_version}-${forge_version}"
+}
+
+processResources {
+    def props = [
+            mc_version       : mc_version,
+            minecraft_version: mc_version,
+            forge_version    : forge_version,
+            loader_version   : loader_version,
+            mod_version      : mod_version
+    ]
+    inputs.properties props
+    // expand 默认用平台字符集（中文 Windows 的 JDK 17 是 GBK），会把 UTF-8 的 mods.toml 编坏
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/mods.toml') {
+        expand props
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'     : 'trystagestats',
+                'Specification-Vendor'    : 'Trystage',
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : mod_version,
+                'Implementation-Vendor'   : 'Trystage'
+        ])
+    }
+}
