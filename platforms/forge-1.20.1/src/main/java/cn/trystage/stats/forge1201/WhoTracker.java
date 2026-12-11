@@ -18,7 +18,8 @@ import java.util.List;
  * <p>只在进服（以及换世界）时发一次 {@code /who}，之后不再定时询问——定时问会让聊天栏隔几秒
  * 冒一串名字。名单靠两条路维护：
  * <ul>
- *   <li>玩家进出消息（{@link PresenceParser}）：有人进来就加一行并查一次，有人走了就删掉</li>
+ *   <li>玩家进出消息（{@link PresenceParser}）：有人进来就加一行并查一次；有人走的消息忽略，
+ *       名单只增不减（离开不删，避免 /who 结果被进出消息来回抖动）</li>
  *   <li>玩家自己敲 {@code /who} 的回显：解析后整表替换</li>
  * </ul>
  *
@@ -88,16 +89,12 @@ final class WhoTracker {
     }
 
     private void apply(PresenceParser.Event presence) {
-        String name = presence.name;
-        List<String> current = names;
+        // 离开消息直接丢：名单只加不删，走了的人继续留在面板/头顶，直到下次 /who 整表替换
         if (presence.kind == PresenceParser.Kind.LEAVE) {
-            if (current.contains(name)) {
-                List<String> next = new ArrayList<String>(current);
-                next.remove(name);
-                names = next;
-            }
             return;
         }
+        String name = presence.name;
+        List<String> current = names;
         if (!current.contains(name)) {
             List<String> next = new ArrayList<String>(current.size() + 1);
             next.addAll(current);

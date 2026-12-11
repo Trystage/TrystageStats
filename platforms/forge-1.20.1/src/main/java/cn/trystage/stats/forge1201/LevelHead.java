@@ -55,7 +55,7 @@ final class LevelHead {
 
         // 基础抬高一个名牌的间距；服务器用 belowname objective 在名牌下挂 ping 之类时，
         // 名牌区变高，再多让一个间距，避免叠字。
-        double offsetY = player.getNameTagOffsetY() + 0.3D + NAME_TAG_STEP;
+        double offsetY = player.getNameTagOffsetY() + NAME_TAG_STEP;
         if (hasBelowName(mc)) {
             offsetY += NAME_TAG_STEP;
         }
