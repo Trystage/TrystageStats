@@ -6,9 +6,8 @@
   "client": [
     "CommandMixin",
     "ChatComponentMixin",
-    "EntityRendererMixin",
-    "GuiMixin",
     "ClientPacketListenerMixin",
+    "HudMixin",
     "MinecraftMixin"
   ],
   "injectors": {

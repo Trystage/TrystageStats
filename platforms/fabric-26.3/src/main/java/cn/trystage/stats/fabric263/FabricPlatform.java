@@ -29,7 +29,7 @@ final class FabricPlatform implements Platform {
     public void chat(String message) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
-            mc.gui.getChat().addMessage(Component.literal(message));
+            mc.gui.hud.getChat().addServerSystemMessage(Component.literal(message));
         }
     }
 }

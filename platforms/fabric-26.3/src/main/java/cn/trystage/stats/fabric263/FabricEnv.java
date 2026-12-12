@@ -23,7 +23,7 @@ final class FabricEnv implements CommandService.Env {
     public void reply(String text) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui != null) {
-            mc.gui.getChat().addMessage(Component.literal(text == null ? "" : text));
+            mc.gui.hud.getChat().addServerSystemMessage(Component.literal(text == null ? "" : text));
         }
     }
 
