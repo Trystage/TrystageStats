@@ -23,6 +23,14 @@ repositories {
     mavenCentral()
 }
 
+loom {
+    runs {
+        client {
+            programArgs '--username', 'Trystageawa'
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${mc_version}"
     mappings loom.officialMojangMappings()

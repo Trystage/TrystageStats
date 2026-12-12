@@ -55,7 +55,7 @@ final class LevelHead {
         }
 
         Component text = Legacy.toComponent(LevelHeadText.text(result.stats, s.levelHeadMode));
-        double offsetY = LevelHeadText.offsetY(0.25D, hasBelowName(mc));
+        double offsetY = LevelHeadText.offsetY(0.0D, hasBelowName(mc));
         Vec3 attach = state.nameTagAttachment == null
                 ? new Vec3(0.0D, offsetY, 0.0D)
                 : state.nameTagAttachment.add(0.0D, offsetY, 0.0D);

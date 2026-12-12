@@ -1,4 +1,9 @@
 {
   "key.categories.trystagestats": "TryStage 战绩",
-  "key.trystagestats.toggle_overlay": "切换战绩面板"
+  "key.trystagestats.toggle_overlay": "切换战绩面板",
+  "player-key-replaced": "§a已更换新的查询 KEY",
+  "player-key-invalid": "§c查询 KEY 无效，用 §f/api new§c 重新获取",
+  "player-key-missing": "§e还没有查询 KEY，输入 §f/api new§e 获取",
+  "player-not-found": "§e这个玩家没有战绩记录",
+  "api-error": "§c战绩查询服务暂时不可用"
 }

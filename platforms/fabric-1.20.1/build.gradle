@@ -23,6 +23,16 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// 和 forge 模块保持一致：dev 客户端固定用测试号 Trystageawa，
+// 进服时和服务器档案里的离线 UUID 对得上，别的平台上测也是同一个人。
+loom {
+    runs {
+        client {
+            programArgs '--username', 'Trystageawa'
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${mc_version}"
     mappings "net.fabricmc:yarn:${yarn_mappings}:v2"

@@ -3,18 +3,22 @@ package cn.trystage.stats.fabric263;
 import net.minecraft.network.chat.Component;
 
 /**
- * 聊天/连接事件的收口点。
- *
- * <p>1.21.11 模块不依赖 fabric-api，所以「收到聊天」由 {@code ChatComponentMixin}
- * 挂在 {@code ChatComponent#addMessage} 上，进/出大厅由 {@code PresenceWatcher} 看聊天行判断。
+ * 聊天事件的收口点：系统消息（签名 null）走 who 解析，玩家聊天只做 key 抓取。
  */
 public final class ChatEvents {
 
     private ChatEvents() {
     }
 
-    public static void onMessage(Component message) {
-        ClientRuntime.SESSION.onChatLine(message.getString(), false);
+    /**
+     * @param message 这一行
+     * @param system  true = 系统消息（{@code MessageSignature} 为 null）
+     */
+    public static void onMessage(Component message, boolean system) {
+        if (message == null) {
+            return;
+        }
+        ClientRuntime.SESSION.onChatLine(message.getString(), system);
         ChatCapture.accept(message);
     }
 }

@@ -30,6 +30,11 @@ minecraft {
     mappings = 'stable_22'
 }
 
+// 和别的平台统一：dev 客户端用测试号 Trystageawa
+runClient {
+    args '--username', 'Trystageawa'
+}
+
 compileJava.options.encoding = 'UTF-8'
 sourceCompatibility = 1.8
 targetCompatibility = 1.8

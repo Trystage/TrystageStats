@@ -74,12 +74,12 @@ public final class HudOverlay {
         pose.translate(pos[0], pos[1]);
         pose.scale(scale, scale);
         g.fill(0, 0, pw, ph, 0x66000000);
-        g.drawString(font, header, OverlayGeometry.PADDING + 1, OverlayGeometry.PADDING, 0xFFFFFF, false);
+        g.drawString(font, header, OverlayGeometry.PADDING + 1, OverlayGeometry.PADDING, 0xFFFFFFFF, false);
 
         int rowY = OverlayGeometry.PADDING + OverlayGeometry.LINE_HEIGHT + 1;
         for (OverlayLayout.Row row : rows) {
             g.fill(0, rowY, 1, rowY + OverlayGeometry.LINE_HEIGHT - 2, StatPalette.argb(row.tierColor, 0xFF));
-            g.drawString(font, row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFF, false);
+            g.drawString(font, row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFFFF, false);
             rowY += OverlayGeometry.LINE_HEIGHT;
         }
         g.fill(pw - 4, ph - 4, pw, ph, 0x99FFFFFF);

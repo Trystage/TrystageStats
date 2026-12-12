@@ -1,6 +1,8 @@
 package cn.trystage.stats.forge1201;
 
 import cn.trystage.stats.core.lobby.LobbySession;
+import cn.trystage.stats.core.lobby.ServerText;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
@@ -44,7 +46,13 @@ final class WhoTracker {
 
     @SubscribeEvent
     public void onChat(ClientChatReceivedEvent event) {
-        session().onChatLine(event.getMessage().getString(), event.isSystem());
+        String raw = event.getMessage().getString();
+        String friendly = ServerText.friendly(raw);
+        if (friendly != null) {
+            event.setMessage(Component.literal(friendly));
+            return;
+        }
+        session().onChatLine(raw, event.isSystem());
     }
 
     /** 进服/换世界时问一次；玩家或连接还没就绪就不发。 */

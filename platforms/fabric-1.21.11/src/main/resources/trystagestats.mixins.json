@@ -6,6 +6,7 @@
   "client": [
     "CommandMixin",
     "ChatComponentMixin",
+    "ClientPacketListenerMixin",
     "EntityRendererMixin",
     "GuiMixin",
     "MinecraftMixin"

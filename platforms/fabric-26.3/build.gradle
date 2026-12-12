@@ -23,9 +23,18 @@ repositories {
     mavenCentral()
 }
 
+loom {
+    runs {
+        client {
+            programArgs '--username', 'Trystageawa'
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${mc_version}"
-    mappings loom.officialMojangMappings()
+    // 26.3 的 client.jar 本身就是官方名（Mojang 不再发 client_mappings），这里用空映射：official == named
+    mappings files('mappings.tiny')
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
 }
 

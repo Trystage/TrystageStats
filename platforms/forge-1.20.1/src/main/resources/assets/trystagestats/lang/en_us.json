@@ -1,0 +1,9 @@
+{
+  "key.categories.trystagestats": "TryStage Stats",
+  "key.trystagestats.toggle_overlay": "Toggle stats overlay",
+  "player-key-replaced": "§aNew query key installed",
+  "player-key-invalid": "§cQuery key invalid, get a new one with §f/api new",
+  "player-key-missing": "§eNo query key yet, type §f/api new§e to get one",
+  "player-not-found": "§eNo stats recorded for this player",
+  "api-error": "§cStats service is temporarily unavailable"
+}

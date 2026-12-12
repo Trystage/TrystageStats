@@ -50,7 +50,9 @@ public final class LevelHead {
         String line = LevelHeadText.text(result != null && result.isOk() ? result.stats : null,
                 ClientRuntime.SETTINGS.levelHeadMode);
 
-        double dy = 0.35D + LevelHeadText.offsetY(0.0D, hasBelowName(state));
+        // 与 1.20.1 对齐：名牌锚点上方一个 NAME_TAG_STEP（有 belowname 再叠一层），
+        // 之前多加了 0.35，实测离头太远。
+        double dy = LevelHeadText.offsetY(0.0D, hasBelowName(state));
         Vec3 base = state.nameTagAttachment != null
                 ? state.nameTagAttachment
                 : new Vec3(0.0D, state.boundingBoxHeight, 0.0D);

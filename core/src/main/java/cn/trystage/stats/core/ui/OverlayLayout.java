@@ -57,13 +57,19 @@ public final class OverlayLayout {
         public final String tierColor;
         /** 排序键，FKDR；无数据为 -1。 */
         public final double sortKey;
+        public final double sortKey2;
         public final boolean known;
 
         Row(String name, String text, String tierColor, double sortKey, boolean known) {
+            this(name, text, tierColor, sortKey, 0.0D, known);
+        }
+
+        Row(String name, String text, String tierColor, double sortKey, double sortKey2, boolean known) {
             this.name = name;
             this.text = text;
             this.tierColor = tierColor;
             this.sortKey = sortKey;
+            this.sortKey2 = sortKey2;
             this.known = known;
         }
 
@@ -115,7 +121,11 @@ public final class OverlayLayout {
             @Override
             public int compare(Row a, Row b) {
                 int c = Double.compare(b.sortKey, a.sortKey);
-                return c != 0 ? c : a.name.compareToIgnoreCase(b.name);
+                if (c != 0) {
+                    return c;
+                }
+                int c2 = Double.compare(b.sortKey2, a.sortKey2);
+                return c2 != 0 ? c2 : a.name.compareToIgnoreCase(b.name);
             }
         });
         Collections.sort(unknown, new Comparator<Row>() {
@@ -142,7 +152,7 @@ public final class OverlayLayout {
     public static Row ofStats(PlayerStats s, String type) {
         String head = line(s, type);
         String text = RankFormatter.nameWithPrefix(s.rank, s.packageRank, s.rankPlusColor, s.name) + " §8| " + head;
-        return new Row(s.name, text, tierColor(s, type), sortKey(s, type), true);
+        return new Row(s.name, text, tierColor(s, type), sortKey(s, type), sortKey2(s, type), true);
     }
 
     /** 某类型的行内战绩片段（不带名字）。未知类型回落默认（起床整行）。 */
@@ -186,15 +196,26 @@ public final class OverlayLayout {
         return StatPalette.colorForFkdr(s.finalKd());
     }
 
-    /** 排序键，全部降序：起床=FKDR，Duels/练习=KD。 */
+    /** 主排序键（全部降序）：起床=星级，Duels=击杀数，练习=击杀数。 */
     private static double sortKey(PlayerStats s, String type) {
+        if ("duels".equals(type)) {
+            return s.duelsKills;
+        }
+        if ("practice".equals(type)) {
+            return s.practiceKills;
+        }
+        return s.bedwarsLevel;
+    }
+
+    /** 次排序键（主键相同再比，全部降序）：起床=击杀，Duels/练习=KD。 */
+    private static double sortKey2(PlayerStats s, String type) {
         if ("duels".equals(type)) {
             return s.duelsKd();
         }
         if ("practice".equals(type)) {
             return s.practiceKd();
         }
-        return s.finalKd();
+        return s.bwKills;
     }
 
     /**

@@ -82,13 +82,13 @@ final class HudOverlay {
         pose.translate((float) x, (float) y);
         pose.scale(scale, scale);
         g.fill(0, 0, panelW, panelH, 0x66000000);
-        g.drawString(font, header, OverlayGeometry.PADDING, OverlayGeometry.PADDING, 0xFFFFFF);
+        g.drawString(font, header, OverlayGeometry.PADDING, OverlayGeometry.PADDING, 0xFFFFFFFF);
 
         int rowY = OverlayGeometry.rowY(0);
         for (OverlayLayout.Row row : rows) {
             g.fill(0, rowY, 1, rowY + OverlayGeometry.LINE_HEIGHT - 1,
                     StatPalette.argb(row.tierColor, 0xFF));
-            g.drawString(font, row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFF);
+            g.drawString(font, row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFFFF);
             rowY += OverlayGeometry.LINE_HEIGHT;
         }
         g.fill(panelW - 4, panelH - 4, panelW, panelH, 0x99FFFFFF);
