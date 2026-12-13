@@ -175,7 +175,7 @@ public final class OverlayLayout {
         // 起床：等级 + K + W + WLR + FK + FKDR，和头顶行同一套数字，别缩水。
         double fkdr = s.finalKd();
         double wlr = wlr(s);
-        return "§7★" + StatPalette.colorForLevel(s.bedwarsLevel) + s.bedwarsLevel
+        return StatPalette.colorForLevel(s.bedwarsLevel) + "[" + s.bedwarsLevel + "✩]"
                 + " §8· §7K §f" + s.bwKills
                 + " §8· §7W " + StatPalette.colorForWins(s.bwWins) + s.bwWins
                 + " §8· §7WLR " + StatPalette.colorForWlr(wlr) + fmt2(wlr)
