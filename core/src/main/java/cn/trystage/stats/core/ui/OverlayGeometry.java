@@ -1,6 +1,7 @@
 package cn.trystage.stats.core.ui;
 
 import cn.trystage.stats.core.CoreSettings;
+import cn.trystage.stats.core.i18n.Localizers;
 
 import java.util.List;
 import java.util.Set;
@@ -209,7 +210,7 @@ public final class OverlayGeometry {
     public static String header(CoreSettings settings, String type, List<OverlayLayout.Row> rows) {
         String key = settings.apiKey == null ? "" : settings.apiKey.trim();
         if (key.isEmpty()) {
-            return Texts.KEY_MISSING_HEADER;
+            return Localizers.tr(Texts.KEY_MISSING_HEADER);
         }
         return OverlayLayout.header(type, knownCount(rows), rows.size());
     }

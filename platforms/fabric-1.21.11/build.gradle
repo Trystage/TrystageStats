@@ -8,6 +8,7 @@ plugins {
 ext {
     mc_version = '1.21.11'
     loader_version = '0.20.1'
+    oneconfig_version = '1.11.2'
     mod_version = rootProject.findProperty('mod_version') ?: '1.0.0'
 }
 
@@ -20,6 +21,7 @@ base {
 
 repositories {
     maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://repo.polyfrost.org/releases' }
     mavenCentral()
 }
 
@@ -35,6 +37,17 @@ dependencies {
     minecraft "com.mojang:minecraft:${mc_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    // OneConfig 可选兼容：编译期只要 API，运行期把 libs/ 里带库的发行 jar 交给 Loom remap 进 runClient。
+    compileOnly("org.polyfrost.oneconfig:config:${oneconfig_version}") { transitive = false }
+    compileOnly("org.polyfrost.oneconfig:config-impl:${oneconfig_version}") { transitive = false }
+    compileOnly fileTree(dir: "libs/nested", include: ["hud-*.jar", "polycompose-core-*.jar", "kotlin-stdlib-*.jar", "runtime-desktop-*.jar"])
+
+    modLocalRuntime files("libs/OneConfig-${mc_version}-fabric-${oneconfig_version}.jar")
+    modLocalRuntime files("libs/fabric-api-0.141.7+${mc_version}.jar")
+    modLocalRuntime files("libs/fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar")
+    modLocalRuntime files("libs/polycompose-${mc_version}-fabric-3.1.5.jar")
+    modLocalRuntime fileTree(dir: "libs/nested", include: ["*.jar"])
+
 }
 
 tasks.withType(JavaCompile).configureEach {

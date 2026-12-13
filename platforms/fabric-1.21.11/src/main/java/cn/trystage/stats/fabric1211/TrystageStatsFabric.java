@@ -13,11 +13,15 @@ public final class TrystageStatsFabric implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        cn.trystage.stats.core.i18n.Localizers.set(new MinecraftLocalizer());
+        ClientRuntime.SETTINGS.apiKey = cn.trystage.stats.core.KeyStore.normalize(ClientRuntime.SETTINGS.apiKey);
         FabricConfig.load();
+        // OneConfig 在场就把面板注册进去；不在场这一步什么都不做。
+        cn.trystage.stats.fabric1211.oneconfig.OneConfigCompat.init();
         TrystageStatsFabric.LOG("trystagestats initialized");
     }
 
-    static void LOG(String msg) {
+    public static void LOG(String msg) {
         System.out.println("[trystagestats] " + msg);
     }
 }

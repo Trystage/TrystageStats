@@ -10,18 +10,18 @@ import cn.trystage.stats.core.lobby.LobbySession;
 import net.minecraft.client.Minecraft;
 
 /** core 对象装配点，命名与 forge-1.21.11 模块对齐。 */
-final class ClientRuntime {
+public final class ClientRuntime {
 
-    static final CoreSettings SETTINGS = new CoreSettings();
-    static final StatsCache CACHE = new StatsCache(
+    public static final CoreSettings SETTINGS = new CoreSettings();
+    public static final StatsCache CACHE = new StatsCache(
             new StatsApi(SETTINGS, new JdkHttpTransport(), FabricPlatform.INSTANCE),
             FabricPlatform.INSTANCE,
             SETTINGS);
 
-    static final LobbySession SESSION = new LobbySession(CACHE, ClientRuntime::sendWho);
+    public static final LobbySession SESSION = new LobbySession(CACHE, ClientRuntime::sendWho);
 
-    static final KeyStore KEYS = new KeyStore(SETTINGS.apiKey);
-    static final ChatKeys CHAT_KEYS = new ChatKeys(KEYS, FabricConfig::setApiKey);
+    public static final KeyStore KEYS = new KeyStore(SETTINGS.apiKey);
+    public static final ChatKeys CHAT_KEYS = new ChatKeys(KEYS, FabricConfig::setApiKey);
 
     static {
         CHAT_KEYS.setAfterCapture(key -> {

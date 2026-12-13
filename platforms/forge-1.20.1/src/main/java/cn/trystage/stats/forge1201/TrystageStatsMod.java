@@ -27,6 +27,8 @@ public final class TrystageStatsMod {
     // 混着写更乱，这里沿用静态入口，1.21+ 的模块再切全构造器注入。
     @SuppressWarnings("removal")
     public TrystageStatsMod() {
+        cn.trystage.stats.core.i18n.Localizers.set(new MinecraftLocalizer());
+        ClientRuntime.SETTINGS.apiKey = cn.trystage.stats.core.KeyStore.normalize(ClientRuntime.SETTINGS.apiKey);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, StatsConfig.SPEC);
         FMLJavaModLoadingContext.get().getModEventBus().addListener(StatsConfig::onConfigEvent);
 

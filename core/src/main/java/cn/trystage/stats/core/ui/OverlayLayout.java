@@ -2,6 +2,7 @@ package cn.trystage.stats.core.ui;
 
 import cn.trystage.stats.core.ApiResult;
 import cn.trystage.stats.core.StatsCache;
+import cn.trystage.stats.core.i18n.Localizers;
 import cn.trystage.stats.core.model.PlayerStats;
 
 import java.util.ArrayList;
@@ -155,24 +156,27 @@ public final class OverlayLayout {
         return new Row(s.name, text, tierColor(s, type), sortKey(s, type), sortKey2(s, type), true);
     }
 
-    /** 某类型的行内战绩片段（不带名字）。未知类型回落默认（起床整行）。 */
+    /** 某类型的行内战绩片段（不带名字）。只留两三个关键数字，全部带标签。 */
     private static String line(PlayerStats s, String type) {
         if ("duels".equals(type)) {
             double kd = s.duelsKd();
             double wlr = duelsWlr(s);
-            return "§7ELO §f" + s.duelsElo
-                    + " §8| §7K §f" + s.duelsKills
-                    + " §8| §7D §f" + s.duelsDeaths
-                    + " §8| " + StatPalette.bucket(kd) + fmt2(kd) + " §7KD"
-                    + " §8| " + StatPalette.colorForWlr(wlr) + fmt2(wlr) + " §7WLR";
+            return "§7KD " + StatPalette.bucket(kd) + fmt2(kd)
+                    + " §8· §7WLR " + StatPalette.colorForWlr(wlr) + fmt2(wlr)
+                    + " §8· §7ELO §f" + s.duelsElo;
         }
         if ("practice".equals(type)) {
             double kd = s.practiceKd();
-            return "§7K §f" + s.practiceKills
-                    + " §8| §7D §f" + s.practiceDeaths
-                    + " §8| " + StatPalette.bucket(kd) + fmt2(kd) + " §7KD";
+            return "§7K/D " + StatPalette.bucket(kd) + fmt2(kd)
+                    + " §8· §7K §f" + s.practiceKills
+                    + " §8· §7D §f" + s.practiceDeaths;
         }
-        return headLine(s);
+        // 起床：等级 + FKDR + WLR，够一眼判断水平了，不再把 K/W/FK 全摊开。
+        double fkdr = s.finalKd();
+        double wlr = wlr(s);
+        return "§7★" + StatPalette.colorForLevel(s.bedwarsLevel) + s.bedwarsLevel
+                + " §8· §7FKDR " + StatPalette.colorForFkdr(fkdr) + fmt2(fkdr)
+                + " §8· §7WLR " + StatPalette.colorForWlr(wlr) + fmt2(wlr);
     }
 
     /** 起床胜负比 W/L；0 阵亡按总胜场算（与全量行同一定义）。 */
@@ -243,27 +247,27 @@ public final class OverlayLayout {
     public static Row ofPending(String name, ApiResult r) {
         String tail;
         if (r == null) {
-            tail = "§8查询中";
+            tail = Localizers.tr("trystagestats.overlay.pending.querying");
         } else if (r.isOk()) {
-            tail = "§8无起床数据";
+            tail = Localizers.tr("trystagestats.overlay.pending.empty");
         } else {
             switch (r.status) {
                 case NOT_FOUND:
                 case NO_PLAYER:
-                    tail = "§8无记录";
+                    tail = Localizers.tr("trystagestats.overlay.pending.no_record");
                     break;
                 case RATE_LIMITED:
-                    tail = "§8被限流";
+                    tail = Localizers.tr("trystagestats.overlay.pending.rate_limited");
                     break;
                 case NETWORK_ERROR:
-                    tail = "§8网络错误";
+                    tail = Localizers.tr("trystagestats.overlay.pending.network");
                     break;
                 case UNAUTHORIZED:
                 case NO_KEY:
-                    tail = "§8Key 无效";
+                    tail = Localizers.tr("trystagestats.overlay.pending.bad_key");
                     break;
                 default:
-                    tail = "§8查询失败";
+                    tail = Localizers.tr("trystagestats.overlay.pending.failed");
                     break;
             }
         }
@@ -275,23 +279,26 @@ public final class OverlayLayout {
         return header(DEFAULT_TYPE, known, total);
     }
 
-    /** 按类型的表头；标题随类型变。只给数字，不给"已查"这类状态话术。 */
+    /**
+     * 表头：只写类型名，不再挂 {@code (2/8)} 这种「查了几个人」的计数——面板不是进度条。
+     * 参数保留是为了不打断调用方签名。
+     */
     public static String header(String type, int known, int total) {
-        return "§l" + title(type) + " §7(" + known + "/" + total + ")";
+        return "§l" + title(type);
     }
 
     /** 类型的表头标题。 */
     public static String title(String type) {
         if ("duels".equals(type)) {
-            return "决斗游戏";
+            return Localizers.tr("trystagestats.overlay.title.duels");
         }
         if ("practice".equals(type)) {
-            return "现代决斗";
+            return Localizers.tr("trystagestats.overlay.title.practice");
         }
         if ("bedwars".equals(type)) {
-            return "起床战争";
+            return Localizers.tr("trystagestats.overlay.title.bedwars");
         }
-        return "Unknown";
+        return Localizers.tr("trystagestats.overlay.title.unknown");
     }
 
     static String fmt2(double v) {

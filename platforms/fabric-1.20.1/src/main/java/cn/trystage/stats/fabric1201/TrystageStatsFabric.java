@@ -13,6 +13,8 @@ public final class TrystageStatsFabric implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        cn.trystage.stats.core.i18n.Localizers.set(new MinecraftLocalizer());
+        ClientRuntime.SETTINGS.apiKey = cn.trystage.stats.core.KeyStore.normalize(ClientRuntime.SETTINGS.apiKey);
         FabricConfig.load();
         ChatEvents.register();
         FabricCommands.register();

@@ -1,5 +1,6 @@
 package cn.trystage.stats.core.ui;
 
+import cn.trystage.stats.core.i18n.Localizers;
 import cn.trystage.stats.core.model.PlayerStats;
 
 import java.util.Collections;
@@ -44,22 +45,25 @@ public final class LevelHeadText {
         switch (m) {
             case "bedwars_fkdr": {
                 double fkdr = stats.finalKd();
-                return "§fBedwars FKDR: " + StatPalette.colorForFkdr(fkdr)
-                        + String.format(Locale.ROOT, "%.2f", fkdr);
+                return Localizers.tr("trystagestats.levelhead.line.fkdr",
+                        StatPalette.colorForFkdr(fkdr), String.format(Locale.ROOT, "%.2f", fkdr));
             }
             case "bedwars_wins":
-                return "§fBedwars Wins: " + StatPalette.colorForWins(stats.bwWins) + stats.bwWins;
+                return Localizers.tr("trystagestats.levelhead.line.wins",
+                        StatPalette.colorForWins(stats.bwWins), String.valueOf(stats.bwWins));
             case "bedwars_games":
-                return "§fBedwars Games: §e" + stats.bwGames;
+                return Localizers.tr("trystagestats.levelhead.line.games", String.valueOf(stats.bwGames));
             case "duels_kd":
-                return "§fDuels KD: §e" + String.format(Locale.ROOT, "%.2f", stats.duelsKd());
+                return Localizers.tr("trystagestats.levelhead.line.duels_kd",
+                        String.format(Locale.ROOT, "%.2f", stats.duelsKd()));
             case "duels_wins":
-                return "§fDuels Wins: " + StatPalette.colorForWins(stats.duelsWins) + stats.duelsWins;
+                return Localizers.tr("trystagestats.levelhead.line.duels_wins",
+                        StatPalette.colorForWins(stats.duelsWins), String.valueOf(stats.duelsWins));
             case "practice_kills":
-                return "§fPractice Kills: §e" + stats.practiceKills;
+                return Localizers.tr("trystagestats.levelhead.line.practice_kills", String.valueOf(stats.practiceKills));
             default:
-                return "§fBedwars Level: " + StatPalette.colorForLevel(stats.bedwarsLevel)
-                        + "[" + stats.bedwarsLevel + "✩] ";
+                return Localizers.tr("trystagestats.levelhead.line.level",
+                        StatPalette.colorForLevel(stats.bedwarsLevel), String.valueOf(stats.bedwarsLevel));
         }
     }
 

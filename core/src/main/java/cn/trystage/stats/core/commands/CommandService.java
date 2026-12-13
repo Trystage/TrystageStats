@@ -7,6 +7,7 @@ import cn.trystage.stats.core.StatsCache;
 import cn.trystage.stats.core.ui.LevelHeadText;
 import cn.trystage.stats.core.ui.OverlayGeometry;
 import cn.trystage.stats.core.ui.OverlayLayout;
+import cn.trystage.stats.core.i18n.Localizers;
 import cn.trystage.stats.core.ui.Texts;
 
 /**
@@ -66,7 +67,7 @@ public final class CommandService {
     public void levelHeadShow() {
         CoreSettings s = env.settings();
         env.reply(Texts.levelHeadShow(s.levelHead, s.levelHeadMode));
-        env.reply(Texts.LEVEL_HEAD_USAGE);
+        env.reply(Localizers.tr(Texts.LEVEL_HEAD_USAGE));
     }
 
     public void levelHeadSet(boolean on) {
@@ -77,7 +78,7 @@ public final class CommandService {
 
     public void levelHeadMode(String mode) {
         if (!LevelHeadText.isMode(mode)) {
-            env.reply(Texts.LEVEL_HEAD_USAGE);
+            env.reply(Localizers.tr(Texts.LEVEL_HEAD_USAGE));
             return;
         }
         env.persistLevelHeadMode(mode);
@@ -108,8 +109,8 @@ public final class CommandService {
 
     public void typeShow() {
         env.reply(Texts.typeShow(env.settings().overlayType));
-        env.reply(Texts.TYPE_OPTIONS);
-        env.reply(Texts.TYPE_HINT);
+        env.reply(Localizers.tr(Texts.TYPE_OPTIONS));
+        env.reply(Localizers.tr(Texts.TYPE_HINT));
     }
 
     public void typeSet(String type) {
@@ -124,7 +125,7 @@ public final class CommandService {
     public void positionShow() {
         CoreSettings s = env.settings();
         env.reply(Texts.positionShow(s.hudX, s.hudY, s.hudAnchor, s.hudScale));
-        env.reply(Texts.POSITION_HELP);
+        env.reply(Localizers.tr(Texts.POSITION_HELP));
     }
 
     public void moveTo(int x, int y) {
@@ -144,7 +145,7 @@ public final class CommandService {
     public void key(String raw) {
         String key = KeyStore.normalize(raw);
         if (key.isEmpty()) {
-            env.reply(Texts.KEY_USAGE);
+            env.reply(Localizers.tr(Texts.KEY_USAGE));
             return;
         }
         env.persistApiKey(key);
@@ -181,27 +182,27 @@ public final class CommandService {
         String self = env.selfName();
         if (self != null && !self.isEmpty()) {
             ApiResult r = env.cache().peek(self);
-            env.reply(Texts.statusSelf(self, r == null ? Texts.NOT_QUERIED : describe(key, r)));
+            env.reply(Texts.statusSelf(self, r == null ? Localizers.tr(Texts.NOT_QUERIED) : describe(key, r)));
         }
     }
 
     /** key 校验结果 → 一句话。 */
     public static String describe(String key, ApiResult r) {
         if (r == null) {
-            return Texts.VERIFY_NO_RESULT;
+            return Localizers.tr(Texts.VERIFY_NO_RESULT);
         }
         switch (r.status) {
             case OK:
-                return Texts.VERIFY_OK;
+                return Localizers.tr(Texts.VERIFY_OK);
             case UNAUTHORIZED:
-                return Texts.VERIFY_UNAUTHORIZED;
+                return Localizers.tr(Texts.VERIFY_UNAUTHORIZED);
             case NO_KEY:
-                return Texts.VERIFY_NO_KEY;
+                return Localizers.tr(Texts.VERIFY_NO_KEY);
             case NOT_FOUND:
             case NO_PLAYER:
-                return Texts.VERIFY_NO_DATA;
+                return Localizers.tr(Texts.VERIFY_NO_DATA);
             case RATE_LIMITED:
-                return Texts.VERIFY_RATE_LIMITED;
+                return Localizers.tr(Texts.VERIFY_RATE_LIMITED);
             case NETWORK_ERROR:
                 return Texts.verifyNetworkError(r.message);
             default:

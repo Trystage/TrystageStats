@@ -112,3 +112,22 @@ if (stats != null) {
    没有 `addScheduledTask`，主线程任务走 `ForgeStatsPlatform` 的队列 + 客户端 tick 排空。
 5. 产物：`platforms/forge-1.8.9/build/libs/trystagestats-1.8.9-<ver>-1.8.9.jar`、
    `platforms/forge-1.7.10/build/libs/trystagestats-1.7.10-<ver>-1.7.10.jar`。**不要拷进任何 `run/mods`**。
+
+## OneConfig（可选兼容，fabric-1.21.11）
+
+模组不硬依赖 OneConfig；装了才把配置页注册进去，入口是
+`platforms/fabric-1.21.11/src/main/java/cn/trystage/stats/fabric1211/oneconfig/OneConfigCompat.java`，
+真正的 Config 类在 `.../oneconfig/OneConfigHook.java`。
+
+- 编译期：`compileOnly org.polyfrost.oneconfig:config:1.11.2`、`config-impl:1.11.2`，都 `transitive = false`。
+  （直接依赖 `1.21.11-fabric` 那个坐标会把 58 个传递依赖拉进来，构建会卡死。）
+- 运行期：`modLocalRuntime files("libs/…")`，Loom 会把这些 jar remap 成 named 再放进 runClient，
+  这就是"runClient 里带 deobf 的 mod jar"；`build/libs` 里的产物不进 `run/mods`。
+- `libs/` 里需要 4 个 jar（`.gitignore` 忽略 `*.jar`，换机器要重下）：
+  1. `OneConfig-1.21.11-fabric-1.11.2.jar`（Modrinth 的 fat jar，14.3MB，带 44 个嵌套库）
+  2. `fabric-api-0.141.7+1.21.11.jar`（maven.fabricmc.net）
+  3. `fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar`（maven.fabricmc.net）
+  4. `polycompose-1.21.11-fabric-3.1.5.jar`（repo.polyfrost.org/releases）
+- OneConfig/polycompose 的发行 jar 必须打两个补丁，否则 Loom 1.10.5 会拒绝：
+  - `fabric.mod.json` 的 `accessWidener` 指向的 `*.classtweaker` 换成 classic `accessWidener v2` 头（内容相同）；
+  - `META-INF/MANIFEST.MF` 删掉 `Fabric-Loom-Version`（OneConfig 写的是 1.19.7，比我们的 Loom 新）。

@@ -19,7 +19,7 @@ import java.util.Properties;
  * Fabric 侧配置：{@code config/trystagestats.properties}。
  * 字段名与 Forge 模块的 toml 配置项同名同默认值，读写都在这里。
  */
-final class FabricConfig {
+public final class FabricConfig {
 
     private static final String FILE_NAME = "trystagestats.properties";
 
@@ -29,7 +29,7 @@ final class FabricConfig {
     private FabricConfig() {
     }
 
-    static void load() {
+    public static void load() {
         path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
         props = new Properties();
         bind();
@@ -45,7 +45,7 @@ final class FabricConfig {
         save();
     }
 
-    static void save() {
+    public static void save() {
         if (path == null) {
             return;
         }
@@ -59,7 +59,7 @@ final class FabricConfig {
         }
     }
 
-    static void bind() {
+    public static void bind() {
         CoreSettings s = ClientRuntime.SETTINGS;
         s.apiKey = KeyStore.normalize(str("apiKey", ""));
         ClientRuntime.KEYS.set(s.apiKey, false);
@@ -78,7 +78,7 @@ final class FabricConfig {
         s.maxConcurrentRequests = num("maxConcurrentRequests", 2);
     }
 
-    static void setApiKey(String key) {
+    public static void setApiKey(String key) {
         String k = KeyStore.normalize(key);
         props.setProperty("apiKey", k);
         ClientRuntime.SETTINGS.apiKey = k;
@@ -86,32 +86,38 @@ final class FabricConfig {
         save();
     }
 
-    static void setLevelHead(boolean on) {
+    public static void setLevelHead(boolean on) {
         props.setProperty("levelHead", String.valueOf(on));
         ClientRuntime.SETTINGS.levelHead = on;
         save();
     }
 
-    static void setLevelHeadMode(String mode) {
+    public static void setLevelHeadMode(String mode) {
         props.setProperty("levelHeadMode", mode);
         ClientRuntime.SETTINGS.levelHeadMode = mode;
         save();
     }
 
-    static void setOverlay(boolean on) {
+    public static void setOverlay(boolean on) {
         props.setProperty("overlay", String.valueOf(on));
         ClientRuntime.SETTINGS.overlay = on;
         save();
     }
 
-    static void setOverlayType(String type) {
+    public static void setOverlayType(String type) {
         String normalized = OverlayLayout.normalize(type);
         props.setProperty("overlayType", normalized);
         ClientRuntime.SETTINGS.overlayType = normalized;
         save();
     }
 
-    static void setPosition(int x, int y) {
+    public static void setShowOwnTag(boolean on) {
+        props.setProperty("showOwnTag", String.valueOf(on));
+        ClientRuntime.SETTINGS.showOwnTag = on;
+        save();
+    }
+
+    public static void setPosition(int x, int y) {
         props.setProperty("hudX", String.valueOf(Math.max(0, x)));
         props.setProperty("hudY", String.valueOf(Math.max(0, y)));
         ClientRuntime.SETTINGS.hudX = Math.max(0, x);
@@ -119,14 +125,14 @@ final class FabricConfig {
         save();
     }
 
-    static void setScale(float scale) {
+    public static void setScale(float scale) {
         float clamped = OverlayGeometry.clampScale(scale);
         props.setProperty("hudScale", String.valueOf(clamped));
         ClientRuntime.SETTINGS.hudScale = clamped;
         save();
     }
 
-    static void setAnchor(String anchor) {
+    public static void setAnchor(String anchor) {
         if (anchor == null || !OverlayGeometry.ANCHORS.contains(anchor)) {
             return;
         }

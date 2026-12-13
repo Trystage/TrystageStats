@@ -29,8 +29,12 @@ final class ScreenMover {
     }
 
     /** 每帧调用（HUD 渲染时），落在聊天栏里的鼠标操作在这里被吃掉。 */
+    static boolean dragScreen(Minecraft mc) {
+        return mc.screen instanceof ChatScreen && cn.trystage.stats.fabric1211.oneconfig.OneConfigCompat.hud() == null;
+    }
+
     static void poll(Minecraft mc) {
-        if (!(mc.screen instanceof ChatScreen)) {
+        if (!dragScreen(mc)) {
             wasDown = false;
             dragging = false;
             resizing = false;
@@ -71,6 +75,7 @@ final class ScreenMover {
             }
             return;
         }
+
         if (!"free".equals(s.hudAnchor)) {
             s.hudX = HudOverlay.boundsX();
             s.hudY = HudOverlay.boundsY();
