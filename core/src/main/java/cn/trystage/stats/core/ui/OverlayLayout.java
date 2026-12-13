@@ -2,7 +2,6 @@ package cn.trystage.stats.core.ui;
 
 import cn.trystage.stats.core.ApiResult;
 import cn.trystage.stats.core.StatsCache;
-import cn.trystage.stats.core.i18n.Localizers;
 import cn.trystage.stats.core.model.PlayerStats;
 
 import java.util.ArrayList;
@@ -247,27 +246,27 @@ public final class OverlayLayout {
     public static Row ofPending(String name, ApiResult r) {
         String tail;
         if (r == null) {
-            tail = Localizers.tr("trystagestats.overlay.pending.querying");
+            tail = "§8查询中";
         } else if (r.isOk()) {
-            tail = Localizers.tr("trystagestats.overlay.pending.empty");
+            tail = "§8无起床数据";
         } else {
             switch (r.status) {
                 case NOT_FOUND:
                 case NO_PLAYER:
-                    tail = Localizers.tr("trystagestats.overlay.pending.no_record");
+                    tail = "§8无记录";
                     break;
                 case RATE_LIMITED:
-                    tail = Localizers.tr("trystagestats.overlay.pending.rate_limited");
+                    tail = "§8被限流";
                     break;
                 case NETWORK_ERROR:
-                    tail = Localizers.tr("trystagestats.overlay.pending.network");
+                    tail = "§8网络错误";
                     break;
                 case UNAUTHORIZED:
                 case NO_KEY:
-                    tail = Localizers.tr("trystagestats.overlay.pending.bad_key");
+                    tail = "§8Key 无效";
                     break;
                 default:
-                    tail = Localizers.tr("trystagestats.overlay.pending.failed");
+                    tail = "§8查询失败";
                     break;
             }
         }
@@ -290,15 +289,15 @@ public final class OverlayLayout {
     /** 类型的表头标题。 */
     public static String title(String type) {
         if ("duels".equals(type)) {
-            return Localizers.tr("trystagestats.overlay.title.duels");
+            return "决斗游戏";
         }
         if ("practice".equals(type)) {
-            return Localizers.tr("trystagestats.overlay.title.practice");
+            return "现代决斗";
         }
         if ("bedwars".equals(type)) {
-            return Localizers.tr("trystagestats.overlay.title.bedwars");
+            return "起床战争";
         }
-        return Localizers.tr("trystagestats.overlay.title.unknown");
+        return "Unknown";
     }
 
     static String fmt2(double v) {
