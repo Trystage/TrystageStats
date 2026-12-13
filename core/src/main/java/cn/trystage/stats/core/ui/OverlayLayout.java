@@ -160,22 +160,27 @@ public final class OverlayLayout {
         if ("duels".equals(type)) {
             double kd = s.duelsKd();
             double wlr = duelsWlr(s);
-            return "§7KD " + StatPalette.bucket(kd) + fmt2(kd)
-                    + " §8· §7WLR " + StatPalette.colorForWlr(wlr) + fmt2(wlr)
-                    + " §8· §7ELO §f" + s.duelsElo;
+            return "§7ELO §f" + s.duelsElo
+                    + " §8· §7Kills §f" + s.duelsKills
+                    + " §8· §7Deaths §f" + s.duelsDeaths
+                    + " §8· " + StatPalette.bucket(kd) + fmt2(kd) + " §7KD"
+                    + " §8· " + StatPalette.colorForWlr(wlr) + fmt2(wlr) + " §7WLR";
         }
         if ("practice".equals(type)) {
             double kd = s.practiceKd();
             return "§7K/D " + StatPalette.bucket(kd) + fmt2(kd)
-                    + " §8· §7K §f" + s.practiceKills
-                    + " §8· §7D §f" + s.practiceDeaths;
+                    + " §8· §7Kills §f" + s.practiceKills
+                    + " §8· §7Deaths §f" + s.practiceDeaths;
         }
-        // 起床：等级 + FKDR + WLR，够一眼判断水平了，不再把 K/W/FK 全摊开。
+        // 起床：等级 + K + W + WLR + FK + FKDR，和头顶行同一套数字，别缩水。
         double fkdr = s.finalKd();
         double wlr = wlr(s);
         return "§7★" + StatPalette.colorForLevel(s.bedwarsLevel) + s.bedwarsLevel
-                + " §8· §7FKDR " + StatPalette.colorForFkdr(fkdr) + fmt2(fkdr)
-                + " §8· §7WLR " + StatPalette.colorForWlr(wlr) + fmt2(wlr);
+                + " §8· §7K §f" + s.bwKills
+                + " §8· §7W " + StatPalette.colorForWins(s.bwWins) + s.bwWins
+                + " §8· §7WLR " + StatPalette.colorForWlr(wlr) + fmt2(wlr)
+                + " §8· §7FK §f" + s.bwFinalKills
+                + " §8· §7FKDR " + StatPalette.colorForFkdr(fkdr) + fmt2(fkdr);
     }
 
     /** 起床胜负比 W/L；0 阵亡按总胜场算（与全量行同一定义）。 */
