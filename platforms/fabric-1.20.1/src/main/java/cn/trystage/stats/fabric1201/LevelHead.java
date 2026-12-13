@@ -44,7 +44,7 @@ public final class LevelHead {
 
         var font = mc.textRenderer;
         matrices.push();
-        matrices.translate(0.0D, player.getHeight() + LevelHeadText.offsetY(0.25D, hasBelowName(mc)), 0.0D);
+        matrices.translate(0.0D, player.getHeight() + LevelHeadText.offsetY(0.5D, hasBelowName(mc)), 0.0D);
         matrices.multiply(mc.gameRenderer.getCamera().getRotation());
         matrices.scale(-0.025F, -0.025F, 0.025F);
 

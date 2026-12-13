@@ -43,6 +43,8 @@ final class ClientRuntime {
         if (mc.player == null || mc.getConnection() == null) {
             return;
         }
-        mc.getConnection().sendCommand("who");
+        // 不能走 ClientPacketListener#sendCommand：Forge 61 里它会先交给 ClientCommandHandler，
+        // 而那个 dispatcher 在 dev 下是 null，直接 NPE。这里直接发命令包。
+        mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundChatCommandPacket("who"));
     }
 }

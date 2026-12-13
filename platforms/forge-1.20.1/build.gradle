@@ -77,3 +77,6 @@ jar {
         ])
     }
 }
+// ---- 交付物命名：TrystageStats-<mod版本>-<MC版本>-forge.jar ----
+def artifactName = "TrystageStats-${mod_version}-${mc_version}-forge"
+tasks.named('jar') { archiveFileName = "${artifactName}.jar" }

@@ -44,6 +44,13 @@ public final class WhoParser {
 
     private static final Pattern SEP = Pattern.compile("[,\\s]+");
 
+    /**
+     * 方括号装饰：{@code [MVP++]}、{@code [管理]}，以及服务端 PlaceholderAPI 拼进来的头像
+     * {@code [k05 head]}。头像在客户端只是普通字符，会跟后面的名字粘在一起
+     * （{@code [k05 head]k05, Trystage4C01}），不剥掉整行就解析不出来。
+     */
+    private static final Pattern SQUARE = Pattern.compile("\\[[^\\]\\n]{1,32}\\]");
+
     /** 普通聊天里的高频短词，出现在空白模式里就说明这不是名单。 */
     private static final Set<String> STOP = new HashSet<String>(Arrays.asList(
             "is", "am", "are", "was", "were", "be", "been", "and", "or", "the", "of", "to", "in",
@@ -81,6 +88,7 @@ public final class WhoParser {
         }
         String line = COLOR.matcher(plainLine).replaceAll("").trim();
         line = LABEL.matcher(line).replaceFirst("").trim();
+        line = SQUARE.matcher(line).replaceAll(" ").trim();
         if (line.isEmpty()) {
             return Collections.emptyList();
         }

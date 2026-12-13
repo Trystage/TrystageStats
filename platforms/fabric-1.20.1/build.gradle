@@ -57,3 +57,7 @@ processResources {
         expand props
     }
 }
+// ---- 交付物命名：TrystageStats-<mod版本>-<MC版本>-fabric.jar（release.ps1 直接捡这个名）----
+def artifactName = "TrystageStats-${mod_version}-${mc_version}-fabric"
+tasks.named('remapJar') { archiveFileName = "${artifactName}.jar" }
+tasks.named('jar') { archiveFileName = "${artifactName}-dev.jar" }

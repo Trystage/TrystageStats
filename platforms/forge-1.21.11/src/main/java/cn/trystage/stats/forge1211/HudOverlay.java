@@ -28,6 +28,8 @@ final class HudOverlay {
     static volatile int boundsW;
     static volatile int boundsH;
 
+    private static int dbgLayer;
+
     private static Field chatInputField;
     private static boolean chatInputLookupDone;
 
@@ -38,6 +40,9 @@ final class HudOverlay {
     }
 
     private static void renderLayer(GuiGraphics g, DeltaTracker delta) {
+        if (dbgLayer++ < 3) {
+            TrystageStatsMod.LOG.info("[dbg] hud layer called #{}", dbgLayer);
+        }
         StatsConfig.bindOnce();
         CoreSettings s = ClientRuntime.SETTINGS;
         Minecraft mc = Minecraft.getInstance();

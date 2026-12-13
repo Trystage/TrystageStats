@@ -19,11 +19,22 @@ import net.minecraftforge.client.event.RenderNameTagEvent;
  */
 final class LevelHead {
 
+    /**
+     * 贴到名牌挂点上的额外位移。1.21.11 的 {@code nameTagAttachment} 本身已经在头顶上方，
+     * 再往上加就会压到原版名牌；这里往下压 0.5，belowname 场景由 {@link LevelHeadText} 再加回一个 nametag 高度。
+     */
+    private static final double LIFT = -0.5D;
+
+    private static int dbgTag;
+
     static void install() {
         RenderNameTagEvent.BUS.addListener(LevelHead::onRenderNameTag);
     }
 
     private static void onRenderNameTag(RenderNameTagEvent event) {
+        if (dbgTag++ < 3) {
+            TrystageStatsMod.LOG.info("[dbg] nametag event #{} state={}", dbgTag, event.getState());
+        }
         StatsConfig.bindOnce();
         CoreSettings s = ClientRuntime.SETTINGS;
         if (!s.levelHead) {
@@ -55,7 +66,7 @@ final class LevelHead {
         }
 
         Component text = Legacy.toComponent(LevelHeadText.text(result.stats, s.levelHeadMode));
-        double offsetY = LevelHeadText.offsetY(0.0D, hasBelowName(mc));
+        double offsetY = LevelHeadText.offsetY(LIFT, hasBelowName(mc));
         Vec3 attach = state.nameTagAttachment == null
                 ? new Vec3(0.0D, offsetY, 0.0D)
                 : state.nameTagAttachment.add(0.0D, offsetY, 0.0D);

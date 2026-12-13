@@ -44,6 +44,10 @@ minecraft {
 // 与其给 8 个模块各配一套打包插件，不如统一用 srcDir。
 sourceSets.main.java.srcDir rootProject.file('core/src/main/java')
 
+// Forge 1.21 在 dev 里把 classes 和 resources 当两个 mod file 扫，只有 resources 那个带 mods.toml，
+// 于是被判定 "has mods that were not found"。把资源输出并到 classes 目录，dev 只剩一个 mod file。
+sourceSets.main.output.resourcesDir = sourceSets.main.java.destinationDirectory.get().asFile
+
 dependencies {
     minecraft "net.minecraftforge:forge:${mc_version}-${forge_version}"
 }
@@ -76,3 +80,6 @@ jar {
         ])
     }
 }
+// ---- 交付物命名：TrystageStats-<mod版本>-<MC版本>-forge.jar ----
+def artifactName = "TrystageStats-${mod_version}-${mc_version}-forge"
+tasks.named('jar') { archiveFileName = "${artifactName}.jar" }

@@ -22,7 +22,8 @@ public final class TrystageStatsMod {
     public static final String MODID = "trystagestats";
     static final Logger LOG = LogUtils.getLogger();
 
-    public TrystageStatsMod(ModContainer container) {
+    public TrystageStatsMod() {
+        ModContainer container = ModLoadingContext.get().getActiveContainer();
         container.addConfig(new ModConfig(ModConfig.Type.CLIENT, StatsConfig.SPEC, container));
 
         BusGroup bus = FMLJavaModLoadingContext.get().getModBusGroup();

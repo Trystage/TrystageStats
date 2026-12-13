@@ -19,9 +19,24 @@ final class WhoTracker {
         ClientPlayerNetworkEvent.Clone.BUS.addListener(event -> ask());
         ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(event -> session().onLogout());
         ClientChatEvent.BUS.addListener((ClientChatEvent event) -> session().onLocalChat(event.getMessage()));
-        ClientChatReceivedEvent.BUS.addListener((ClientChatReceivedEvent event) ->
-                session().onChatLine(event.getMessage().getString(), event.isSystem()));
+        // 1.21.11 起系统消息走独立事件 SystemMessageReceivedEvent（旧的 ClientChatReceivedEvent.System
+        // 已标 forRemoval，而且不再派发给订阅者）；玩家消息仍是 ClientChatReceivedEvent.Player。
+        net.minecraftforge.client.event.SystemMessageReceivedEvent.BUS.addListener(
+                (net.minecraftforge.client.event.SystemMessageReceivedEvent event) -> handleChat(event.getMessage(), true));
+        ClientChatReceivedEvent.Player.BUS.addListener(
+                (ClientChatReceivedEvent.Player event) -> handleChat(event.getMessage(), false));
     }
+
+    private static void handleChat(net.minecraft.network.chat.Component message, boolean system) {
+        String text = message.getString();
+        if (dbg < 8) {
+            dbg++;
+            TrystageStatsMod.LOG.info("[dbg] chat system={} :: {}", system, text);
+        }
+        session().onChatLine(text, system);
+    }
+
+    private static int dbg;
 
     private static LobbySession session() {
         return ClientRuntime.SESSION;
@@ -32,6 +47,7 @@ final class WhoTracker {
         if (mc.player == null || mc.getConnection() == null) {
             return;
         }
+        TrystageStatsMod.LOG.info("[dbg] sending /who");
         session().ask();
     }
 

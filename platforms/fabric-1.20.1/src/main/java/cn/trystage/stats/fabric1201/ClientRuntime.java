@@ -8,6 +8,7 @@ import cn.trystage.stats.core.http.JdkHttpTransport;
 import cn.trystage.stats.core.lobby.ChatKeys;
 import cn.trystage.stats.core.lobby.LobbySession;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.packet.c2s.play.CommandExecutionC2SPacket;
 
 /** core 对象的装配点，与 Forge 模块保持一致的命名，方便对照阅读。 */
 final class ClientRuntime {
@@ -38,6 +39,8 @@ final class ClientRuntime {
         if (mc.player == null || mc.getNetworkHandler() == null) {
             return;
         }
-        mc.getNetworkHandler().sendChatCommand("who");
+        // 走 vanilla 的 sendCommand：fabric-command-api-v2 只 hook sendChatCommand，
+        // 没注册客户端指令时 activeDispatcher 为 null，ON_LOGIN 阶段会直接 NPE
+        mc.getNetworkHandler().sendCommand("who");
     }
 }
