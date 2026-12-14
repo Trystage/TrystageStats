@@ -13,6 +13,14 @@ run/
 .gradle/
 gradle-app.setting
 
+# 26.x 用的独立 Gradle 家目录（几百 MB，谁放仓库里谁傻）
+.gradle-home/
+nya/.gradle-home/
+.gradle-home-*/
+
+# 一键构建的产物目录
+output/
+
 # IDE
 .idea/
 *.iml

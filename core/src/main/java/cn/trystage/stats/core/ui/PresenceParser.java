@@ -76,7 +76,7 @@ public final class PresenceParser {
                     + "|离开了?" + PLACE_OPT + "|退出了?" + PLACE_OPT + "|下线了?" + PLACE_OPT + ")";
 
     /** 名字在前、动词在后；名字和动词之间允许"已/已经/第一次/首次/刚刚"这类副词。 */
-    private static final String ADVERB = "(?:已|已经|第一次|首次|第1次|刚刚|刚|也|又)?";
+    private static final String ADVERB = "(?:已|已经|第一次|首次|第1次|刚刚|刚|也|又|has )?";
 
     private static final Pattern JOIN = Pattern.compile(
             "^" + NAME + "\\s*" + ADVERB + "\\s*" + VERB_JOIN + "\\s*[.!！。~～]*$", Pattern.CASE_INSENSITIVE);
