@@ -44,7 +44,11 @@ final class StatsConfig {
     }
 
     static void setApiKey(String key) {
-        s().apiKey = key;
+        if (key == null || key.trim().isEmpty()) {
+            // 空串不覆盖已存好的 key（OneConfig 页面镜像会把空值写回来）
+            return;
+        }
+        s().apiKey = key.trim();
         config.get("apiKey", "api", "").set(key);
         save();
     }
@@ -70,6 +74,12 @@ final class StatsConfig {
     static void setLevelHeadMode(String mode) {
         s().levelHeadMode = mode;
         config.get("levelHeadMode", "display", "level").set(mode);
+        save();
+    }
+
+    static void setShowOwnTag(boolean on) {
+        s().showOwnTag = on;
+        config.get("showOwnTag", "display", false).set(on);
         save();
     }
 

@@ -16,6 +16,19 @@ public final class StatsApi {
     private final HttpTransport transport;
     private final Platform platform;
 
+    /** 平台可以挂一个"实时 settings"引用，避免 Config 重载后这里抓着旧实例。 */
+    private java.util.function.Supplier<CoreSettings> liveSettings;
+
+    public void useLiveSettings(java.util.function.Supplier<CoreSettings> supplier) {
+        this.liveSettings = supplier;
+    }
+
+    private CoreSettings current() {
+        CoreSettings s = liveSettings == null ? null : liveSettings.get();
+        return s == null ? settings : s;
+    }
+
+
     public StatsApi(CoreSettings settings, HttpTransport transport, Platform platform) {
         this.settings = settings;
         this.transport = transport;
@@ -29,6 +42,7 @@ public final class StatsApi {
         if (name == null || name.trim().isEmpty()) {
             return ApiResult.of(ApiResult.Status.BAD_REQUEST, "empty name");
         }
+        CoreSettings settings = current();
         String key = settings.apiKey;
         if (key == null || key.trim().isEmpty()) {
             return ApiResult.of(ApiResult.Status.NO_KEY, "api key not set");

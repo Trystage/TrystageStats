@@ -40,19 +40,46 @@ public final class TrystageStatsMod {
         ClientRegistry.registerKeyBinding(MOVE_KEY);
         ClientRegistry.registerKeyBinding(LEVEL_HEAD_KEY);
         StatsCommands.register();
+        OneConfigBridge.init();
     }
 
-    /** 快捷键：1.8.9 没有命令绑定，直接模拟发指令（客户端命令会被本地拦截）。 */
+    static void LOG(String msg) {
+        System.out.println("[trystagestats] " + msg);
+    }
+
+    /**
+     * 快捷键 + 登录检测。
+     *
+     * <p>1.8.9 没有「玩家登录」事件（ClientPlayerNetworkEvent 是 1.13+），
+     * 只能靠 tick 观察 {@code thePlayer}/{@code theWorld} 的变化：
+     * 从没玩家到有玩家 = 进服 → 发一次 {@code /who}；换世界 = 新名单，再发一次；掉线清空。
+     */
     private static final class KeyTicker {
+        private static Object lastWorld;
+        private static boolean wasInGame;
+
         @SubscribeEvent
         public void onTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.END) {
                 return;
             }
             Minecraft mc = Minecraft.getMinecraft();
-            if (mc.thePlayer == null) {
+            boolean inGame = mc.thePlayer != null && mc.theWorld != null;
+            if (inGame && !wasInGame) {
+                ClientRuntime.session.onLogin();
+                mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentText(
+                        "\u00a77[TrystageStats] OneConfig: " + OneConfigBridge.status()));
+            } else if (inGame && mc.theWorld != lastWorld) {
+                ClientRuntime.session.onClone();
+            } else if (!inGame && wasInGame) {
+                ClientRuntime.session.onLogout();
+            }
+            wasInGame = inGame;
+            lastWorld = inGame ? mc.theWorld : null;
+            if (!inGame) {
                 return;
             }
+            OneConfigBridge.sync();
             if (OVERLAY_KEY.isPressed()) {
                 net.minecraft.client.settings.KeyBinding.setKeyBindState(OVERLAY_KEY.getKeyCode(), false);
                 mc.thePlayer.sendChatMessage("/overlay");

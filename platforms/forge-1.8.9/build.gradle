@@ -8,6 +8,10 @@ buildscript {
     }
 }
 
+repositories {
+    maven { url = 'https://repo.polyfrost.org/releases' }
+}
+
 ext {
     mc_version = '1.8.9'
     forge_version = '1.8.9-11.15.1.2318-1.8.9'
@@ -21,7 +25,13 @@ apply plugin: 'java'
 apply plugin: 'net.minecraftforge.gradle.forge'
 
 jar {
-    baseName = 'trystagestats-1.8.9'
+    baseName = 'TrystageStats'
+    version = "${mod_version}-${mc_version}-forge"
+}
+
+dependencies {
+    // OneConfig 可选兼容（V0 API）：只编译期引用，运行期由玩家自己装
+    compileOnly 'cc.polyfrost:oneconfig-1.8.9-forge:0.2.2-alpha230'
 }
 
 minecraft {

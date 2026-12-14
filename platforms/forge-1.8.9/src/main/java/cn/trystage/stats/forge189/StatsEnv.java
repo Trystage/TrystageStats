@@ -76,6 +76,7 @@ final class StatsEnv implements CommandService.Env {
     @Override
     public void persistApiKey(String key) {
         StatsConfig.setApiKey(key);
+
     }
 
     @Override

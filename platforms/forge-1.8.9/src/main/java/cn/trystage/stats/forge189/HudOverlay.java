@@ -1,6 +1,7 @@
 package cn.trystage.stats.forge189;
 
 import cn.trystage.stats.core.CoreSettings;
+import cn.trystage.stats.core.i18n.Localizers;
 import cn.trystage.stats.core.ui.OverlayGeometry;
 import cn.trystage.stats.core.ui.OverlayLayout;
 import cn.trystage.stats.core.ui.StatPalette;
@@ -48,6 +49,12 @@ final class HudOverlay {
         if (event.type != RenderGameOverlayEvent.ElementType.TEXT) {
             return;
         }
+        if (OneConfigBridge.hudActive()) {
+            // OneConfig 的 HUD Editor 接管了这块面板
+            boundsW = 0;
+            boundsH = 0;
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
         CoreSettings s = ClientRuntime.settings;
         if (s == null || !s.overlay || mc.thePlayer == null) {
@@ -58,11 +65,8 @@ final class HudOverlay {
 
         List<OverlayLayout.Row> rows = OverlayLayout.build(
                 ClientRuntime.session.names(), ClientRuntime.cache, s.hudMaxRows, s.overlayType);
-        if (rows.isEmpty()) {
-            boundsW = 0;
-            boundsH = 0;
-            return;
-        }
+        // 名单空 / 还没回显时也要画：否则玩家以为面板坏了（主人 2026-12-14 反馈）
+        String hint = rows.isEmpty() ? Localizers.tr("trystagestats.overlay.waiting") : null;
 
         FontRenderer font = mc.fontRendererObj;
         String header = OverlayGeometry.header(s, s.overlayType, rows);
@@ -70,9 +74,12 @@ final class HudOverlay {
         for (OverlayLayout.Row row : rows) {
             content = Math.max(content, font.getStringWidth(row.text));
         }
+        if (hint != null) {
+            content = Math.max(content, font.getStringWidth(hint));
+        }
 
         int pw = OverlayGeometry.panelWidth(content);
-        int ph = OverlayGeometry.panelHeight(rows.size());
+        int ph = OverlayGeometry.panelHeight(Math.max(1, rows.size()));
         ScaledResolution res = new ScaledResolution(mc);
         int screenW = res.getScaledWidth();
         int screenH = res.getScaledHeight();
@@ -86,10 +93,14 @@ final class HudOverlay {
         font.drawStringWithShadow(header, OverlayGeometry.PADDING + 1, OverlayGeometry.PADDING, 0xFFFFFF);
 
         int rowY = OverlayGeometry.PADDING + OverlayGeometry.LINE_HEIGHT + 1;
-        for (OverlayLayout.Row row : rows) {
-            drawRect(0, rowY, 1, rowY + OverlayGeometry.LINE_HEIGHT - 2, StatPalette.argb(row.tierColor, 0xFF));
-            font.drawStringWithShadow(row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFF);
-            rowY += OverlayGeometry.LINE_HEIGHT;
+        if (hint != null) {
+            font.drawStringWithShadow(hint, OverlayGeometry.PADDING + 1, rowY, 0xFFFFFF);
+        } else {
+            for (OverlayLayout.Row row : rows) {
+                drawRect(0, rowY, 1, rowY + OverlayGeometry.LINE_HEIGHT - 2, StatPalette.argb(row.tierColor, 0xFF));
+                font.drawStringWithShadow(row.text, OverlayGeometry.PADDING + 4, rowY, 0xFFFFFF);
+                rowY += OverlayGeometry.LINE_HEIGHT;
+            }
         }
         drawRect(pw - 4, ph - 4, pw, ph, 0x99FFFFFF);
         GL11.glPopMatrix();
